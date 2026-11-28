@@ -37,10 +37,10 @@ Créer un fichier `.env` à la racine de `backend/` (il est ignoré par git). Va
 
 ```env
 # Port d'écoute de l'API
-PORT=4000
+PORT=
 
 # Connexion MySQL
-DATABASE_URL=mysql://utilisateur:motdepasse@localhost:3306/servicehub
+DATABASE_URL=
 
 # Secret de signature des JWT (longue chaîne aléatoire)
 JWT_SECRET=change-moi
