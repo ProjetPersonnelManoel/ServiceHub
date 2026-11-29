@@ -6,5 +6,5 @@ export type Category = typeof categories.$inferSelect;
 // Catégorie avec ses sous-catégories (réponse de GET /api/categories)
 export type CategoryTree = Category & { children: Category[] };
 
-export type { CategoryRequest } from "../Validation/categories.validation";
-export type { CategoryUpdateRequest } from "../Validation/categories.validation";
+export type { CategoryRequest } from "../validation/categories.validation";
+export type { CategoryUpdateRequest } from "../validation/categories.validation";

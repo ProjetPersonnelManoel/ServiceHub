@@ -1,0 +1,2 @@
+# Fins de ligne Unix (LF) dans le dépôt, quels que soient l'OS et l'éditeur
+* text=auto eol=lf

@@ -6,7 +6,7 @@ import {
   categoryIdParamSchema,
   categorySchema,
   categoryUpdateSchema,
-} from "../Validation/categories.validation";
+} from "../validation/categories.validation";
 
 export const categoriesRouter = (): Router => {
   const router = Router();

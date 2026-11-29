@@ -63,9 +63,9 @@ vi.mock("../src/repositories/categories.repositories", () => ({
   },
 }));
 
-import type { Express } from "express";
+import { createApp } from "../src/app";
 
-let app: Express;
+const app = createApp();
 
 function addUser(id: number, role: User["role"]) {
   store.users.push({
@@ -92,14 +92,11 @@ function addCategory(name: string, parentId: number | null = null) {
 let admin: string;
 let client: string;
 
-beforeEach(async () => {
+beforeEach(() => {
   store.users = [];
   store.categories = [];
   store.usedIds = new Set();
   store.nextId = 1;
-  vi.resetModules();
-  const { createApp } = await import("../src/app");
-  app = createApp();
   admin = addUser(1000, "ADMIN");
   client = addUser(1001, "CLIENT");
 });

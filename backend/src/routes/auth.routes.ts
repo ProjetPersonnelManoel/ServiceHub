@@ -10,7 +10,7 @@ import {
   changePasswordSchema,
   loginSchema,
   registerSchema,
-} from "../Validation/auth.validation";
+} from "../validation/auth.validation";
 
 export const authRouter = (): Router => {
   const router = Router();

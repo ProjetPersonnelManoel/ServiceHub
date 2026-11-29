@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import type { User } from "./types";
 
-const BACKEND_URL = process.env.BACKEND_URL || "http://localhost:3001";
+export const BACKEND_URL = process.env.BACKEND_URL || "http://localhost:3001";
 export const AUTH_COOKIE = "token";
 
 // Vérification réelle de la session (Server Components) : le backend valide le JWT
