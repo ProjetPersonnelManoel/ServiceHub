@@ -22,3 +22,15 @@ export interface FormState {
   // Valeurs saisies, pour ne pas vider le formulaire en cas d'erreur
   values?: Record<string, string>;
 }
+
+// Miroir de categories.types.ts côté backend (parentId null = catégorie principale)
+export interface Category {
+  id: number;
+  name: string;
+  parentId: number | null;
+}
+
+// Catégorie principale avec ses sous-catégories (réponse de GET /api/categories)
+export interface CategoryTree extends Category {
+  children: Category[];
+}

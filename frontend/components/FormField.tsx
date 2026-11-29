@@ -7,17 +7,18 @@ interface FormFieldProps extends InputHTMLAttributes<HTMLInputElement> {
 }
 
 // Champ de formulaire avec label et messages d'erreur renvoyés par le backend (Zod)
-export function FormField({ label, name, errors, ...props }: FormFieldProps) {
-  const errorId = `${name}-error`;
+// id : à préciser quand le même name apparaît plusieurs fois sur la page
+export function FormField({ label, name, id = name, errors, ...props }: FormFieldProps) {
+  const errorId = `${id}-error`;
   const hasError = !!errors?.length;
 
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={name} className="text-sm font-medium">
+      <label htmlFor={id} className="text-sm font-medium">
         {label}
       </label>
       <input
-        id={name}
+        id={id}
         name={name}
         aria-invalid={hasError}
         aria-describedby={hasError ? errorId : undefined}

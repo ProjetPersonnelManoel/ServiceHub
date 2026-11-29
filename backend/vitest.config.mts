@@ -9,6 +9,11 @@ export default defineConfig({
       NODE_ENV: "test",
       JWT_SECRET: "test-secret",
       JWT_EXPIRES_IN: "1h",
+      // Jamais utilisées : les repositories sont simulés, mais connection.ts exige ces variables
+      DB_HOST: "localhost",
+      DB_USER: "test",
+      DB_PASSWORD: "test",
+      DB_NAME: "servicehub_test",
     },
   },
 });

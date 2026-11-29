@@ -43,9 +43,10 @@ vi.mock("../src/repositories/auth.repositories", () => ({
   },
 }));
 
-import type { Express } from "express";
+import { createApp } from "../src/app";
+import { resetRateLimiters } from "../src/middlewares/rateLimit.middlewares";
 
-let app: Express;
+const app = createApp();
 
 const validUser = {
   email: "jean.dupont@mail.com",
@@ -68,10 +69,7 @@ async function registerAndGetCookie() {
 beforeEach(async () => {
   store.users = [];
   store.nextId = 1;
-  // Modules rechargés à chaque test : les compteurs du rate limit repartent de zéro
-  vi.resetModules();
-  const { createApp } = await import("../src/app");
-  app = createApp();
+  await resetRateLimiters();
 });
 
 describe("GET /api/ping", () => {
