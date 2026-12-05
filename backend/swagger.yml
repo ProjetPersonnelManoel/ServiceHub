@@ -20,6 +20,8 @@ tags:
     description: Inscription, connexion et session
   - name: Categories
     description: Catégories de services (2 niveaux, catégorie puis sous-catégorie)
+  - name: Requests
+    description: Demandes de service publiées par les clients
   - name: Divers
     description: Santé du serveur
 
@@ -376,6 +378,253 @@ paths:
                   value:
                     message: Cette catégorie est utilisée par des demandes ou des prestataires
 
+  # ---------------------------------------------------------------- Requests
+  /requests:
+    get:
+      tags: [Requests]
+      summary: Demandes ouvertes (PRESTATAIRE, ADMIN)
+      operationId: listOpenRequests
+      description: |
+        Demandes au statut `OUVERTE`, des plus récentes aux plus anciennes, avec filtres
+        et pagination. Les filtres sont tous facultatifs et se combinent.
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/CategoryFilter"
+        - $ref: "#/components/parameters/Keyword"
+        - $ref: "#/components/parameters/LocationFilter"
+        - $ref: "#/components/parameters/PriorityFilter"
+        - $ref: "#/components/parameters/BudgetMin"
+        - $ref: "#/components/parameters/BudgetMax"
+      responses:
+        "200":
+          description: Page de demandes ouvertes
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaginatedRequests"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      tags: [Requests]
+      summary: Créer une demande (CLIENT)
+      operationId: createRequest
+      description: |
+        La demande est créée au statut `OUVERTE` pour le client connecté, et un premier
+        événement est ajouté à son historique. `status` et `clientId` envoyés dans le corps
+        sont ignorés. La catégorie doit être une **sous-catégorie** existante.
+      security:
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RequestCreateRequest"
+      responses:
+        "201":
+          description: Demande créée
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RequestResponse"
+        "400":
+          description: Données invalides, catégorie introuvable ou catégorie principale
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ValidationError"
+              examples:
+                champs:
+                  summary: Champs invalides
+                  value:
+                    message: Données invalides
+                    errors:
+                      title:
+                        - 5 caractères minimum
+                      desiredDate:
+                        - La date ne peut pas être dans le passé
+                categoriePrincipale:
+                  summary: Catégorie principale au lieu d'une sous-catégorie
+                  value:
+                    message: Choisissez une sous-catégorie (ex. Plomberie plutôt que Maison)
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /requests/mine:
+    get:
+      tags: [Requests]
+      summary: Mes demandes (CLIENT)
+      operationId: listMyRequests
+      description: Toutes les demandes du client connecté, quel que soit leur statut.
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/CategoryFilter"
+        - $ref: "#/components/parameters/Keyword"
+        - $ref: "#/components/parameters/LocationFilter"
+        - $ref: "#/components/parameters/PriorityFilter"
+        - $ref: "#/components/parameters/BudgetMin"
+        - $ref: "#/components/parameters/BudgetMax"
+      responses:
+        "200":
+          description: Page de demandes du client
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaginatedRequests"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /requests/{id}:
+    parameters:
+      - $ref: "#/components/parameters/RequestId"
+    get:
+      tags: [Requests]
+      summary: Détail d'une demande
+      operationId: getRequest
+      description: |
+        Visible par son auteur, par l'administrateur, et par les prestataires tant
+        qu'elle est `OUVERTE`. Pour tout autre utilisateur la réponse est 404 : l'API ne
+        révèle pas l'existence d'une demande qu'on ne peut pas voir.
+      security:
+        - cookieAuth: []
+      responses:
+        "200":
+          description: Demande trouvée
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RequestResponse"
+        "400":
+          $ref: "#/components/responses/InvalidId"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/RequestNotFound"
+    patch:
+      tags: [Requests]
+      summary: Modifier sa demande (CLIENT auteur)
+      operationId: updateRequest
+      description: |
+        Au moins un champ requis. Possible uniquement tant que la demande est `OUVERTE`.
+        `null` efface un champ facultatif (`location`, `budget`, `desiredDate`).
+      security:
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RequestUpdateRequest"
+      responses:
+        "200":
+          description: Demande modifiée
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RequestResponse"
+        "400":
+          description: Données invalides ou catégorie invalide
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ValidationError"
+              example:
+                message: Données invalides
+                errors:
+                  title:
+                    - Aucune modification fournie
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/NotRequestOwner"
+        "404":
+          $ref: "#/components/responses/RequestNotFound"
+        "409":
+          description: La demande n'est plus ouverte
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                message: Une demande ne peut être modifiée que tant qu'elle est ouverte
+
+  /requests/{id}/cancel:
+    parameters:
+      - $ref: "#/components/parameters/RequestId"
+    post:
+      tags: [Requests]
+      summary: Annuler sa demande (CLIENT auteur)
+      operationId: cancelRequest
+      description: |
+        Passe la demande de `OUVERTE` (ou `ATTRIBUEE`) à `ANNULEE` et l'ajoute à
+        l'historique. Une seconde annulation, même simultanée, renvoie 409.
+      security:
+        - cookieAuth: []
+      responses:
+        "200":
+          description: Demande annulée
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RequestResponse"
+        "400":
+          $ref: "#/components/responses/InvalidId"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/NotRequestOwner"
+        "404":
+          $ref: "#/components/responses/RequestNotFound"
+        "409":
+          $ref: "#/components/responses/InvalidTransition"
+
+  /requests/{id}/history:
+    parameters:
+      - $ref: "#/components/parameters/RequestId"
+    get:
+      tags: [Requests]
+      summary: Historique des statuts (auteur ou ADMIN)
+      operationId: getRequestHistory
+      description: Changements de statut dans l'ordre chronologique, création comprise.
+      security:
+        - cookieAuth: []
+      responses:
+        "200":
+          description: Historique de la demande
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  events:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/RequestEvent"
+        "400":
+          $ref: "#/components/responses/InvalidId"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/NotRequestOwner"
+        "404":
+          $ref: "#/components/responses/RequestNotFound"
+
 components:
   securitySchemes:
     cookieAuth:
@@ -391,6 +640,87 @@ components:
         type: string
 
   parameters:
+    RequestId:
+      name: id
+      in: path
+      required: true
+      description: Identifiant de la demande (entier positif)
+      schema:
+        type: integer
+        minimum: 1
+        example: 1
+
+    Page:
+      name: page
+      in: query
+      description: Numéro de page
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+
+    Limit:
+      name: limit
+      in: query
+      description: Nombre de demandes par page
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 50
+        default: 10
+
+    CategoryFilter:
+      name: categoryId
+      in: query
+      description: Uniquement cette catégorie
+      schema:
+        type: integer
+        minimum: 1
+        example: 2
+
+    Keyword:
+      name: q
+      in: query
+      description: Mot-clé cherché dans le titre ou la description
+      schema:
+        type: string
+        minLength: 2
+        maxLength: 100
+        example: fuite
+
+    LocationFilter:
+      name: location
+      in: query
+      description: Lieu (recherche partielle, ex. "rimou" trouve "Rimouski")
+      schema:
+        type: string
+        minLength: 2
+        maxLength: 100
+
+    PriorityFilter:
+      name: priority
+      in: query
+      schema:
+        $ref: "#/components/schemas/RequestPriority"
+
+    BudgetMin:
+      name: budgetMin
+      in: query
+      description: Budget minimum (les demandes sans budget sont exclues)
+      schema:
+        type: number
+        minimum: 0
+
+    BudgetMax:
+      name: budgetMax
+      in: query
+      description: Budget maximum (doit être supérieur ou égal à budgetMin)
+      schema:
+        type: number
+        exclusiveMinimum: true
+        minimum: 0
+        example: 200
+
     CategoryId:
       name: id
       in: path
@@ -402,6 +732,191 @@ components:
         example: 1
 
   schemas:
+    RequestStatus:
+      type: string
+      enum: [OUVERTE, ATTRIBUEE, EN_COURS, TERMINEE, ANNULEE]
+      description: |
+        OUVERTE → ATTRIBUEE (proposition acceptée) → EN_COURS → TERMINEE.
+        OUVERTE ou ATTRIBUEE → ANNULEE.
+
+    RequestPriority:
+      type: string
+      enum: [BASSE, NORMALE, HAUTE, URGENTE]
+
+    ServiceRequest:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        clientId:
+          type: integer
+          example: 7
+        categoryId:
+          type: integer
+          example: 2
+        title:
+          type: string
+          example: Fuite sous l'évier
+        description:
+          type: string
+          example: L'eau coule sous l'évier de la cuisine depuis hier soir.
+        location:
+          type: string
+          nullable: true
+          example: Rimouski
+        budget:
+          type: number
+          nullable: true
+          example: 150
+        priority:
+          $ref: "#/components/schemas/RequestPriority"
+        desiredDate:
+          type: string
+          format: date
+          nullable: true
+          example: "2027-01-15"
+        status:
+          $ref: "#/components/schemas/RequestStatus"
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    RequestResponse:
+      type: object
+      properties:
+        request:
+          $ref: "#/components/schemas/ServiceRequest"
+
+    PaginatedRequests:
+      type: object
+      properties:
+        requests:
+          type: array
+          items:
+            $ref: "#/components/schemas/ServiceRequest"
+        pagination:
+          type: object
+          properties:
+            page:
+              type: integer
+              example: 1
+            limit:
+              type: integer
+              example: 10
+            total:
+              type: integer
+              example: 23
+            totalPages:
+              type: integer
+              example: 3
+
+    RequestCreateRequest:
+      type: object
+      required: [categoryId, title, description]
+      properties:
+        categoryId:
+          type: integer
+          minimum: 1
+          description: Une sous-catégorie (ex. Plomberie)
+          example: 2
+        title:
+          type: string
+          minLength: 5
+          maxLength: 150
+          example: Fuite sous l'évier
+        description:
+          type: string
+          minLength: 20
+          maxLength: 5000
+          example: L'eau coule sous l'évier de la cuisine depuis hier soir.
+        location:
+          type: string
+          maxLength: 255
+          nullable: true
+          example: Rimouski
+        budget:
+          type: number
+          exclusiveMinimum: true
+          minimum: 0
+          multipleOf: 0.01
+          nullable: true
+          example: 150
+        priority:
+          allOf:
+            - $ref: "#/components/schemas/RequestPriority"
+          default: NORMALE
+        desiredDate:
+          type: string
+          format: date
+          nullable: true
+          description: Format AAAA-MM-JJ, pas dans le passé
+          example: "2027-01-15"
+
+    RequestUpdateRequest:
+      type: object
+      description: Au moins un champ requis. null efface location, budget ou desiredDate.
+      properties:
+        categoryId:
+          type: integer
+          minimum: 1
+          example: 3
+        title:
+          type: string
+          minLength: 5
+          maxLength: 150
+          example: Grosse fuite sous l'évier
+        description:
+          type: string
+          minLength: 20
+          maxLength: 5000
+        location:
+          type: string
+          maxLength: 255
+          nullable: true
+        budget:
+          type: number
+          exclusiveMinimum: true
+          minimum: 0
+          multipleOf: 0.01
+          nullable: true
+          example: null
+        priority:
+          $ref: "#/components/schemas/RequestPriority"
+        desiredDate:
+          type: string
+          format: date
+          nullable: true
+
+    RequestEvent:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 2
+        requestId:
+          type: integer
+          example: 1
+        actorId:
+          type: integer
+          nullable: true
+          description: Utilisateur à l'origine du changement (null s'il a été supprimé)
+          example: 7
+        oldStatus:
+          allOf:
+            - $ref: "#/components/schemas/RequestStatus"
+          nullable: true
+          description: null pour l'événement de création
+          example: OUVERTE
+        newStatus:
+          $ref: "#/components/schemas/RequestStatus"
+        createdAt:
+          type: string
+          format: date-time
+
     Error:
       type: object
       required: [message]
@@ -624,7 +1139,7 @@ components:
             message: Non authentifié
 
     Forbidden:
-      description: Rôle insuffisant (ADMIN requis)
+      description: Rôle insuffisant pour cette action
       content:
         application/json:
           schema:
@@ -668,3 +1183,30 @@ components:
             $ref: "#/components/schemas/Error"
           example:
             message: Une catégorie avec ce nom existe déjà à cet endroit
+
+    RequestNotFound:
+      description: Demande introuvable, ou que l'utilisateur n'a pas le droit de voir
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            message: Demande introuvable
+
+    NotRequestOwner:
+      description: Rôle insuffisant, ou l'utilisateur n'est pas l'auteur de la demande
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            message: Seul l'auteur de la demande peut faire cette action
+
+    InvalidTransition:
+      description: Changement de statut impossible (déjà annulée, modifiée entre-temps…)
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            message: Impossible de passer une demande de ANNULEE à ANNULEE

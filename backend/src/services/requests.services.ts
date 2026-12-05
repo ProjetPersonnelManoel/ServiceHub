@@ -1,0 +1,144 @@
+import { RequestRepository, type RequestFilters } from "../repositories/requests.repositories";
+import { CategoryRepository } from "../repositories/categories.repositories";
+import { AppError } from "../utils/AppError";
+import type { JwtPayload } from "../types/auth.types";
+import type {
+  PaginatedRequests,
+  RequestCreateRequest,
+  RequestEvent,
+  RequestListQuery,
+  RequestStatus,
+  RequestUpdateRequest,
+  ServiceRequest,
+} from "../types/requests.types";
+
+const repo = new RequestRepository();
+const categoryRepo = new CategoryRepository();
+
+const NOT_FOUND_MESSAGE = "Demande introuvable";
+
+// Transitions de statut autorisées : depuis un statut, vers lesquels peut-on aller ?
+// Défini une seule fois ici, réutilisé plus tard par les modules Propositions et Réservations
+export const STATUS_TRANSITIONS: Record<RequestStatus, RequestStatus[]> = {
+  OUVERTE: ["ATTRIBUEE", "ANNULEE"],
+  ATTRIBUEE: ["EN_COURS", "ANNULEE"],
+  EN_COURS: ["TERMINEE"],
+  TERMINEE: [],
+  ANNULEE: [],
+};
+
+// Règles : seul le propriétaire modifie ou annule sa demande, uniquement quand le statut le permet ;
+// la catégorie doit être une sous-catégorie existante ; chaque changement de statut est historisé
+export class RequestService {
+  async createRequest(user: JwtPayload, data: RequestCreateRequest): Promise<ServiceRequest> {
+    await this.assertValidCategory(data.categoryId);
+    // clientId vient du cookie (req.user), jamais du corps de la requête
+    return repo.createRequest({ ...data, clientId: user.id });
+  }
+
+  // Demandes ouvertes, consultées par les prestataires (et l'admin)
+  async listOpenRequests(filters: RequestListQuery): Promise<PaginatedRequests> {
+    return this.paginate({ ...filters, status: "OUVERTE" }, filters);
+  }
+
+  // "Mes demandes" : toutes celles du client connecté, quel que soit leur statut
+  async listMyRequests(user: JwtPayload, filters: RequestListQuery): Promise<PaginatedRequests> {
+    return this.paginate({ ...filters, clientId: user.id }, filters);
+  }
+
+  async getRequest(user: JwtPayload, id: number): Promise<ServiceRequest> {
+    return this.findVisibleOrFail(user, id);
+  }
+
+  async updateRequest(
+    user: JwtPayload,
+    id: number,
+    data: RequestUpdateRequest,
+  ): Promise<ServiceRequest> {
+    const request = await this.findVisibleOrFail(user, id);
+    this.assertOwner(user, request);
+    if (request.status !== "OUVERTE") {
+      throw new AppError(409, "Une demande ne peut être modifiée que tant qu'elle est ouverte");
+    }
+    if (data.categoryId !== undefined && data.categoryId !== request.categoryId) {
+      await this.assertValidCategory(data.categoryId);
+    }
+
+    const updated = await repo.updateRequest(id, data);
+    if (!updated) throw new AppError(404, NOT_FOUND_MESSAGE);
+    return updated;
+  }
+
+  async cancelRequest(user: JwtPayload, id: number): Promise<ServiceRequest> {
+    const request = await this.findVisibleOrFail(user, id);
+    this.assertOwner(user, request);
+    return this.changeStatus(request, "ANNULEE", user.id);
+  }
+
+  // Historique : réservé au propriétaire et à l'administrateur
+  async getHistory(user: JwtPayload, id: number): Promise<RequestEvent[]> {
+    const request = await this.findVisibleOrFail(user, id);
+    if (user.role !== "ADMIN") this.assertOwner(user, request);
+    return repo.findHistory(id);
+  }
+
+  // Seul point d'entrée pour changer un statut : vérifie la transition, puis historise.
+  // Public : les modules Propositions et Réservations l'utiliseront (ATTRIBUEE, EN_COURS…)
+  async changeStatus(
+    request: ServiceRequest,
+    to: RequestStatus,
+    actorId: number,
+  ): Promise<ServiceRequest> {
+    if (!STATUS_TRANSITIONS[request.status].includes(to)) {
+      throw new AppError(409, `Impossible de passer une demande de ${request.status} à ${to}`);
+    }
+    // false = le statut a changé entre notre lecture et la mise à jour (ex. double clic)
+    const changed = await repo.changeStatus(request.id, request.status, to, actorId);
+    if (!changed) {
+      throw new AppError(409, "La demande a été modifiée entre-temps, rechargez la page");
+    }
+
+    const updated = await repo.findRequestById(request.id);
+    if (!updated) throw new AppError(404, NOT_FOUND_MESSAGE);
+    return updated;
+  }
+
+  private async paginate(
+    filters: RequestFilters,
+    { page, limit }: RequestListQuery,
+  ): Promise<PaginatedRequests> {
+    const { requests, total } = await repo.findRequests(filters);
+    return {
+      requests,
+      pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
+    };
+  }
+
+  // Qui voit une demande : son propriétaire, l'admin, et les prestataires tant qu'elle est ouverte.
+  // Sinon 404 (et pas 403) : on ne révèle pas l'existence d'une demande qu'on ne peut pas voir
+  private async findVisibleOrFail(user: JwtPayload, id: number): Promise<ServiceRequest> {
+    const request = await repo.findRequestById(id);
+    const visible =
+      request &&
+      (request.clientId === user.id ||
+        user.role === "ADMIN" ||
+        (user.role === "PRESTATAIRE" && request.status === "OUVERTE"));
+    if (!visible) throw new AppError(404, NOT_FOUND_MESSAGE);
+    return request;
+  }
+
+  private assertOwner(user: JwtPayload, request: ServiceRequest) {
+    if (request.clientId !== user.id) {
+      throw new AppError(403, "Seul l'auteur de la demande peut faire cette action");
+    }
+  }
+
+  // La catégorie doit exister ET être une sous-catégorie ("Plomberie", pas "Maison")
+  private async assertValidCategory(categoryId: number) {
+    const category = await categoryRepo.getCategoryById(categoryId);
+    if (!category) throw new AppError(400, "Catégorie introuvable");
+    if (category.parentId === null) {
+      throw new AppError(400, "Choisissez une sous-catégorie (ex. Plomberie plutôt que Maison)");
+    }
+  }
+}
