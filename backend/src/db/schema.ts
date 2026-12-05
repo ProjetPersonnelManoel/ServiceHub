@@ -55,7 +55,7 @@ export const providerProfiles = mysqlTable("provider_profiles", {
   bio: text("bio"),
   experienceYears: int("experience_years"),
   availability: varchar("availability", { length: 255 }),
-  hourlyRate: decimal("hourly_rate", { precision: 10, scale: 2 }),
+  hourlyRate: decimal("hourly_rate", { precision: 10, scale: 2, mode: "number" }),
 });
 
 // Catégories de services, avec sous-catégories via parent_id
@@ -95,11 +95,11 @@ export const requests = mysqlTable(
     title: varchar("title", { length: 150 }).notNull(),
     description: text("description").notNull(),
     location: varchar("location", { length: 255 }),
-    budget: decimal("budget", { precision: 10, scale: 2 }),
+    budget: decimal("budget", { precision: 10, scale: 2, mode: "number" }),
     priority: mysqlEnum("priority", ["BASSE", "NORMALE", "HAUTE", "URGENTE"])
       .default("NORMALE")
       .notNull(),
-    desiredDate: date("desired_date"),
+    desiredDate: date("desired_date", { mode: "string" }),
     status: mysqlEnum("status", requestStatuses).default("OUVERTE").notNull(),
     createdAt: timestamp("created_at", { fsp: 3 }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
@@ -118,7 +118,7 @@ export const proposals = mysqlTable(
     providerId: int("provider_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
-    price: decimal("price", { precision: 10, scale: 2 }).notNull(),
+    price: decimal("price", { precision: 10, scale: 2, mode: "number" }).notNull(),
     message: text("message"),
     estimatedDays: int("estimated_days"),
     status: mysqlEnum("status", [
