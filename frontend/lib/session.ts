@@ -19,3 +19,13 @@ export async function getCurrentUser(): Promise<User | null> {
   const { user } = (await res.json()) as { user: User };
   return user;
 }
+
+// Appel au backend depuis un Server Component en transmettant le cookie de session
+// (le navigateur ne l'envoie pas lui-même : c'est le serveur Next qui appelle Express)
+export async function backendFetch(path: string): Promise<Response> {
+  const token = (await cookies()).get(AUTH_COOKIE)?.value;
+  return fetch(`${BACKEND_URL}/api${path}`, {
+    headers: token ? { Cookie: `${AUTH_COOKIE}=${token}` } : {},
+    cache: "no-store",
+  });
+}

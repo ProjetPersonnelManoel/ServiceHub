@@ -34,3 +34,39 @@ export interface Category {
 export interface CategoryTree extends Category {
   children: Category[];
 }
+
+// ----- Demandes de service (miroir de requests.types.ts côté backend) -----
+
+export type RequestStatus = "OUVERTE" | "ATTRIBUEE" | "EN_COURS" | "TERMINEE" | "ANNULEE";
+export type RequestPriority = "BASSE" | "NORMALE" | "HAUTE" | "URGENTE";
+
+export interface ServiceRequest {
+  id: number;
+  clientId: number;
+  categoryId: number;
+  title: string;
+  description: string;
+  location: string | null;
+  budget: number | null;
+  priority: RequestPriority;
+  desiredDate: string | null; // "AAAA-MM-JJ"
+  status: RequestStatus;
+  createdAt: string;
+  updatedAt: string;
+}
+
+// Changement de statut (historique)
+export interface RequestEvent {
+  id: number;
+  requestId: number;
+  actorId: number | null;
+  oldStatus: RequestStatus | null;
+  newStatus: RequestStatus;
+  createdAt: string;
+}
+
+// Réponse de GET /api/requests et /api/requests/mine
+export interface PaginatedRequests {
+  requests: ServiceRequest[];
+  pagination: { page: number; limit: number; total: number; totalPages: number };
+}
