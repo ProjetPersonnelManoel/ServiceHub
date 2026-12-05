@@ -22,6 +22,8 @@ tags:
     description: Catégories de services (2 niveaux, catégorie puis sous-catégorie)
   - name: Requests
     description: Demandes de service publiées par les clients
+  - name: Proposals
+    description: Propositions des prestataires sur les demandes
   - name: Divers
     description: Santé du serveur
 
@@ -498,8 +500,8 @@ paths:
       summary: Détail d'une demande
       operationId: getRequest
       description: |
-        Visible par son auteur, par l'administrateur, et par les prestataires tant
-        qu'elle est `OUVERTE`. Pour tout autre utilisateur la réponse est 404 : l'API ne
+        Visible par son auteur, par l'administrateur, par les prestataires tant
+        qu'elle est `OUVERTE`, puis par ceux qui ont fait une proposition. Pour tout autre utilisateur la réponse est 404 : l'API ne
         révèle pas l'existence d'une demande qu'on ne peut pas voir.
       security:
         - cookieAuth: []
@@ -625,6 +627,208 @@ paths:
         "404":
           $ref: "#/components/responses/RequestNotFound"
 
+  /requests/{id}/proposals:
+    parameters:
+      - $ref: "#/components/parameters/RequestId"
+    get:
+      tags: [Proposals]
+      summary: Propositions d'une demande
+      operationId: listRequestProposals
+      description: |
+        L'auteur de la demande et l'administrateur voient toutes les propositions, avec le
+        nom et la ville du prestataire. Un prestataire ne voit que la sienne. Si la demande
+        n'est pas visible par l'utilisateur, la réponse est 404.
+      security:
+        - cookieAuth: []
+      responses:
+        "200":
+          description: Propositions, des plus anciennes aux plus récentes
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  proposals:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/ProposalWithProvider"
+        "400":
+          $ref: "#/components/responses/InvalidId"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/RequestNotFound"
+    post:
+      tags: [Proposals]
+      summary: Faire une proposition (PRESTATAIRE)
+      operationId: createProposal
+      description: |
+        Une seule proposition par prestataire et par demande, sur une demande `OUVERTE`.
+        Après un retrait, le prestataire peut proposer à nouveau : sa proposition est
+        réactivée avec les nouvelles valeurs.
+      security:
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProposalCreateRequest"
+      responses:
+        "201":
+          description: Proposition créée (ou réactivée)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProposalResponse"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/RequestNotFound"
+        "409":
+          description: Déjà proposé, ou demande plus ouverte
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              examples:
+                dejaPropose:
+                  summary: Proposition déjà faite
+                  value:
+                    message: Vous avez déjà fait une proposition pour cette demande
+                fermee:
+                  summary: Demande attribuée, annulée…
+                  value:
+                    message: Cette demande n'accepte plus de propositions
+
+  /proposals/mine:
+    get:
+      tags: [Proposals]
+      summary: Mes propositions (PRESTATAIRE)
+      operationId: listMyProposals
+      description: Des plus récentes aux plus anciennes, avec le titre et le statut de chaque demande.
+      security:
+        - cookieAuth: []
+      responses:
+        "200":
+          description: Propositions du prestataire connecté
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  proposals:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/ProposalWithRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /proposals/{id}/accept:
+    parameters:
+      - $ref: "#/components/parameters/ProposalId"
+    post:
+      tags: [Proposals]
+      summary: Accepter une proposition (CLIENT auteur de la demande)
+      operationId: acceptProposal
+      description: |
+        En une seule transaction : la proposition passe à `ACCEPTEE`, les autres propositions
+        en attente à `REFUSEE`, la demande de `OUVERTE` à `ATTRIBUEE` (ajouté à l'historique),
+        et une réservation `CONFIRMEE` est créée. Une seule acceptation par demande, même si
+        deux arrivent en même temps : la seconde reçoit 409.
+      security:
+        - cookieAuth: []
+      responses:
+        "200":
+          description: Proposition acceptée
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  proposal:
+                    $ref: "#/components/schemas/Proposal"
+                  request:
+                    $ref: "#/components/schemas/ServiceRequest"
+        "400":
+          $ref: "#/components/responses/InvalidId"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/ProposalNotFound"
+        "409":
+          description: Proposition plus en attente, ou prestataire déjà choisi
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                message: Un prestataire a déjà été choisi pour cette demande
+
+  /proposals/{id}/reject:
+    parameters:
+      - $ref: "#/components/parameters/ProposalId"
+    post:
+      tags: [Proposals]
+      summary: Refuser une proposition (CLIENT auteur de la demande)
+      operationId: rejectProposal
+      description: La proposition passe à `REFUSEE`. La demande reste ouverte.
+      security:
+        - cookieAuth: []
+      responses:
+        "200":
+          description: Proposition refusée
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProposalResponse"
+        "400":
+          $ref: "#/components/responses/InvalidId"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/ProposalNotFound"
+        "409":
+          $ref: "#/components/responses/ProposalNotPending"
+
+  /proposals/{id}/withdraw:
+    parameters:
+      - $ref: "#/components/parameters/ProposalId"
+    post:
+      tags: [Proposals]
+      summary: Retirer sa proposition (PRESTATAIRE)
+      operationId: withdrawProposal
+      description: La proposition passe à `RETIREE`. Possible seulement tant qu'elle est en attente.
+      security:
+        - cookieAuth: []
+      responses:
+        "200":
+          description: Proposition retirée
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProposalResponse"
+        "400":
+          $ref: "#/components/responses/InvalidId"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/ProposalNotFound"
+        "409":
+          $ref: "#/components/responses/ProposalNotPending"
+
 components:
   securitySchemes:
     cookieAuth:
@@ -640,6 +844,16 @@ components:
         type: string
 
   parameters:
+    ProposalId:
+      name: id
+      in: path
+      required: true
+      description: Identifiant de la proposition (entier positif)
+      schema:
+        type: integer
+        minimum: 1
+        example: 1
+
     RequestId:
       name: id
       in: path
@@ -732,6 +946,104 @@ components:
         example: 1
 
   schemas:
+    ProposalStatus:
+      type: string
+      enum: [EN_ATTENTE, ACCEPTEE, REFUSEE, RETIREE]
+
+    Proposal:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 4
+        requestId:
+          type: integer
+          example: 1
+        providerId:
+          type: integer
+          example: 9
+        price:
+          type: number
+          example: 120
+        message:
+          type: string
+          nullable: true
+          example: Je peux passer demain matin.
+        estimatedDays:
+          type: integer
+          nullable: true
+          example: 1
+        status:
+          $ref: "#/components/schemas/ProposalStatus"
+        createdAt:
+          type: string
+          format: date-time
+
+    ProposalWithProvider:
+      allOf:
+        - $ref: "#/components/schemas/Proposal"
+        - type: object
+          properties:
+            provider:
+              type: object
+              description: Infos publiques du prestataire (ni email ni mot de passe)
+              properties:
+                id:
+                  type: integer
+                  example: 9
+                firstName:
+                  type: string
+                  example: Paul
+                lastName:
+                  type: string
+                  example: Tremblay
+                city:
+                  type: string
+                  example: Rimouski
+
+    ProposalWithRequest:
+      allOf:
+        - $ref: "#/components/schemas/Proposal"
+        - type: object
+          properties:
+            request:
+              type: object
+              properties:
+                id:
+                  type: integer
+                  example: 1
+                title:
+                  type: string
+                  example: Fuite sous l'évier
+                status:
+                  $ref: "#/components/schemas/RequestStatus"
+
+    ProposalResponse:
+      type: object
+      properties:
+        proposal:
+          $ref: "#/components/schemas/Proposal"
+
+    ProposalCreateRequest:
+      type: object
+      required: [price]
+      properties:
+        price:
+          type: number
+          exclusiveMinimum: true
+          minimum: 0
+          multipleOf: 0.01
+          example: 120
+        message:
+          type: string
+          maxLength: 2000
+          example: Je peux passer demain matin.
+        estimatedDays:
+          type: integer
+          minimum: 1
+          maximum: 365
+          example: 1
+
     RequestStatus:
       type: string
       enum: [OUVERTE, ATTRIBUEE, EN_COURS, TERMINEE, ANNULEE]
@@ -1210,3 +1522,21 @@ components:
             $ref: "#/components/schemas/Error"
           example:
             message: Impossible de passer une demande de ANNULEE à ANNULEE
+
+    ProposalNotFound:
+      description: Proposition introuvable, ou que l'utilisateur n'a pas le droit de modifier
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            message: Proposition introuvable
+
+    ProposalNotPending:
+      description: La proposition n'est plus en attente
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            message: Seule une proposition en attente peut être retirée

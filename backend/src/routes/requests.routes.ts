@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { RequestsController } from "../controllers/requests.controller";
+import { ProposalsController } from "../controllers/proposals.controller";
 import { authenticate, authorize } from "../middlewares/auth.middlewares";
 import { validate } from "../middlewares/validate.middlewares";
 import {
@@ -8,10 +9,12 @@ import {
   requestListQuerySchema,
   requestUpdateSchema,
 } from "../validation/requests.validation";
+import { proposalCreateSchema } from "../validation/proposals.validation";
 
 export const requestsRouter = (): Router => {
   const router = Router();
   const controller = new RequestsController();
+  const proposals = new ProposalsController();
   const clientOnly = authorize("CLIENT");
   const validId = validate(requestIdParamSchema, "params");
   const validQuery = validate(requestListQuerySchema, "query");
@@ -31,6 +34,16 @@ export const requestsRouter = (): Router => {
   router.post("/", clientOnly, validate(requestCreateSchema), controller.create);
   router.patch("/:id", clientOnly, validId, validate(requestUpdateSchema), controller.update);
   router.post("/:id/cancel", clientOnly, validId, controller.cancel);
+
+  // Propositions d'une demande : un prestataire en fait une ; chacun voit celles qu'il a le droit de voir
+  router.get("/:id/proposals", validId, proposals.listForRequest);
+  router.post(
+    "/:id/proposals",
+    authorize("PRESTATAIRE"),
+    validId,
+    validate(proposalCreateSchema),
+    proposals.create,
+  );
 
   return router;
 };

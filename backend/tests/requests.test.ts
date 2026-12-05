@@ -33,6 +33,16 @@ vi.mock("../src/repositories/categories.repositories", () => ({
   },
 }));
 
+// La visibilité d'une demande dépend aussi des propositions : ici, aucun prestataire n'en a fait
+// (les propositions sont testées dans proposals.test.ts)
+vi.mock("../src/repositories/proposals.repositories", () => ({
+  ProposalRepository: class {
+    async findByRequestAndProvider() {
+      return null;
+    }
+  },
+}));
+
 vi.mock("../src/repositories/requests.repositories", () => ({
   RequestRepository: class {
     async findRequestById(id: number) {

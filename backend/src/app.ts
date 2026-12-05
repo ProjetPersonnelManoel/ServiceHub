@@ -9,6 +9,7 @@ import swaggerUi from "swagger-ui-express";
 import { authRouter } from "./routes/auth.routes";
 import { categoriesRouter } from "./routes/categories.routes";
 import { requestsRouter } from "./routes/requests.routes";
+import { proposalsRouter } from "./routes/proposals.routes";
 import { errorHandler, notFoundHandler } from "./middlewares/error.middlewares";
 
 // Construit l'application sans la démarrer (utilisé par server.ts et par les tests)
@@ -49,6 +50,7 @@ export const createApp = () => {
   app.use("/api/auth", authRouter());
   app.use("/api/categories", categoriesRouter());
   app.use("/api/requests", requestsRouter());
+  app.use("/api/proposals", proposalsRouter());
 
   // Gestion des erreurs (après toutes les routes)
   app.use(notFoundHandler);
