@@ -1,5 +1,6 @@
 import { RequestRepository, type RequestFilters } from "../repositories/requests.repositories";
 import { CategoryRepository } from "../repositories/categories.repositories";
+import { ProposalRepository } from "../repositories/proposals.repositories";
 import { AppError } from "../utils/AppError";
 import type { JwtPayload } from "../types/auth.types";
 import type {
@@ -14,6 +15,7 @@ import type {
 
 const repo = new RequestRepository();
 const categoryRepo = new CategoryRepository();
+const proposalRepo = new ProposalRepository();
 
 const NOT_FOUND_MESSAGE = "Demande introuvable";
 
@@ -114,17 +116,19 @@ export class RequestService {
     };
   }
 
-  // Qui voit une demande : son propriétaire, l'admin, et les prestataires tant qu'elle est ouverte.
+  // Qui voit une demande : son propriétaire, l'admin, les prestataires tant qu'elle est ouverte,
+  // et ensuite ceux qui ont fait une proposition (le prestataire retenu suit ainsi "sa" demande).
   // Sinon 404 (et pas 403) : on ne révèle pas l'existence d'une demande qu'on ne peut pas voir
   private async findVisibleOrFail(user: JwtPayload, id: number): Promise<ServiceRequest> {
     const request = await repo.findRequestById(id);
-    const visible =
-      request &&
-      (request.clientId === user.id ||
-        user.role === "ADMIN" ||
-        (user.role === "PRESTATAIRE" && request.status === "OUVERTE"));
-    if (!visible) throw new AppError(404, NOT_FOUND_MESSAGE);
-    return request;
+    if (!request) throw new AppError(404, NOT_FOUND_MESSAGE);
+
+    if (request.clientId === user.id || user.role === "ADMIN") return request;
+    if (user.role === "PRESTATAIRE") {
+      if (request.status === "OUVERTE") return request;
+      if (await proposalRepo.findByRequestAndProvider(id, user.id)) return request;
+    }
+    throw new AppError(404, NOT_FOUND_MESSAGE);
   }
 
   private assertOwner(user: JwtPayload, request: ServiceRequest) {
