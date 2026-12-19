@@ -21,7 +21,7 @@ export function Pagination({ page, totalPages, basePath, searchParams }: Paginat
   };
 
   const linkClass =
-    "h-9 rounded-lg border border-zinc-300 px-3 text-sm font-medium leading-9 transition hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-900";
+    "h-9 rounded-lg border border-brand-200 px-3 text-sm font-medium leading-9 transition hover:bg-brand-50 dark:border-brand-700/60 dark:hover:bg-brand-900/40";
 
   return (
     <nav aria-label="Pagination" className="mt-6 flex items-center justify-between gap-3">
@@ -32,7 +32,7 @@ export function Pagination({ page, totalPages, basePath, searchParams }: Paginat
       ) : (
         <span />
       )}
-      <span className="text-sm text-zinc-600 dark:text-zinc-400">
+      <span className="text-sm text-zinc-600 dark:text-brand-100/70">
         Page {page} sur {totalPages}
       </span>
       {page < totalPages ? (

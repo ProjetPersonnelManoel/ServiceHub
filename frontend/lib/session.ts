@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { cookies } from "next/headers";
 import type { User } from "./types";
 
@@ -6,7 +7,8 @@ export const AUTH_COOKIE = "token";
 
 // Vérification réelle de la session (Server Components) : le backend valide le JWT
 // et vérifie que le compte existe toujours. Renvoie null si non connecté.
-export async function getCurrentUser(): Promise<User | null> {
+// cache() : la mise en page et la page l'appellent toutes les deux, un seul appel au backend par requête
+export const getCurrentUser = cache(async (): Promise<User | null> => {
   const token = (await cookies()).get(AUTH_COOKIE)?.value;
   if (!token) return null;
 
@@ -18,7 +20,7 @@ export async function getCurrentUser(): Promise<User | null> {
 
   const { user } = (await res.json()) as { user: User };
   return user;
-}
+});
 
 // Appel au backend depuis un Server Component en transmettant le cookie de session
 // (le navigateur ne l'envoie pas lui-même : c'est le serveur Next qui appelle Express)

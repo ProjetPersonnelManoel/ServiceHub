@@ -13,10 +13,10 @@ export default async function PasswordPage() {
   return (
     <div className="max-w-md">
       <h1 className="text-2xl font-semibold tracking-tight">Changer mon mot de passe</h1>
-      <p className="mt-1 mb-6 text-sm text-zinc-600 dark:text-zinc-400">
+      <p className="mt-1 mb-6 text-sm text-zinc-600 dark:text-brand-100/70">
         Vous resterez connecté après la modification.
       </p>
-      <div className="rounded-2xl border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-950">
+      <div className="rounded-2xl border border-brand-100 bg-white p-6 dark:border-brand-800/60 dark:bg-brand-900/30">
         <ChangePasswordForm />
       </div>
     </div>

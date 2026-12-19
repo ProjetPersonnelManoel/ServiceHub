@@ -1,4 +1,4 @@
-import type { CategoryTree, RequestPriority, RequestStatus } from "./types";
+import type { CategoryTree, ProposalStatus, RequestPriority, RequestStatus } from "./types";
 
 // Libellés et mise en forme partagés par les Server et Client Components
 // (pas d'import de next/headers ici, sinon un Client Component ne pourrait pas l'utiliser)
@@ -44,4 +44,20 @@ export function categoryLabels(tree: CategoryTree[]): Map<number, string> {
     for (const child of root.children) labels.set(child.id, `${root.name} › ${child.name}`);
   }
   return labels;
+}
+
+export const PROPOSAL_STATUS_LABELS: Record<ProposalStatus, string> = {
+  EN_ATTENTE: "En attente",
+  ACCEPTEE: "Acceptée",
+  REFUSEE: "Refusée",
+  RETIREE: "Retirée",
+};
+
+export function formatPrice(price: number): string {
+  return price.toLocaleString("fr-CA", { style: "currency", currency: "CAD" });
+}
+
+export function formatDays(days: number | null): string {
+  if (days === null) return "Délai non précisé";
+  return days === 1 ? "1 jour" : `${days} jours`;
 }

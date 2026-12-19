@@ -70,3 +70,28 @@ export interface PaginatedRequests {
   requests: ServiceRequest[];
   pagination: { page: number; limit: number; total: number; totalPages: number };
 }
+
+// ----- Propositions des prestataires (miroir de proposals.types.ts côté backend) -----
+
+export type ProposalStatus = "EN_ATTENTE" | "ACCEPTEE" | "REFUSEE" | "RETIREE";
+
+export interface Proposal {
+  id: number;
+  requestId: number;
+  providerId: number;
+  price: number;
+  message: string | null;
+  estimatedDays: number | null;
+  status: ProposalStatus;
+  createdAt: string;
+}
+
+// Vue du client : avec les infos publiques du prestataire
+export interface ProposalWithProvider extends Proposal {
+  provider: { id: number; firstName: string; lastName: string; city: string };
+}
+
+// "Mes propositions" du prestataire : avec la demande concernée
+export interface ProposalWithRequest extends Proposal {
+  request: { id: number; title: string; status: RequestStatus };
+}
