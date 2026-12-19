@@ -110,14 +110,14 @@ export function RegisterForm() {
           {ROLES.map((role) => (
             <label
               key={role.value}
-              className="flex cursor-pointer items-center gap-2 rounded-lg border border-zinc-300 px-3 py-2.5 text-sm has-checked:border-zinc-900 has-checked:bg-zinc-50 dark:border-zinc-700 dark:has-checked:border-zinc-100 dark:has-checked:bg-zinc-900"
+              className="flex cursor-pointer items-center gap-2 rounded-lg border border-brand-200 px-3 py-2.5 text-sm has-checked:border-brand-600 has-checked:bg-brand-50 dark:border-brand-700/60 dark:has-checked:border-brand-400 dark:has-checked:bg-brand-900/40"
             >
               <input
                 type="radio"
                 name="role"
                 value={role.value}
                 defaultChecked={(v?.role ?? "CLIENT") === role.value}
-                className="accent-zinc-900 dark:accent-zinc-100"
+                className="accent-brand-600 dark:accent-brand-400"
               />
               {role.label}
             </label>

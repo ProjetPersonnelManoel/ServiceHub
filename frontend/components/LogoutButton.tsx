@@ -21,7 +21,7 @@ export function LogoutButton() {
     <button
       onClick={logout}
       disabled={pending}
-      className="h-9 rounded-lg border border-zinc-300 px-3 text-sm font-medium transition hover:bg-zinc-100 disabled:opacity-60 dark:border-zinc-700 dark:hover:bg-zinc-900"
+      className="h-9 rounded-full border border-white/40 px-4 text-sm font-medium text-white transition hover:bg-white/15 disabled:opacity-60"
     >
       {pending ? "Déconnexion…" : "Se déconnecter"}
     </button>

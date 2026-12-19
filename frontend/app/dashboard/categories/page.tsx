@@ -17,7 +17,7 @@ export default async function CategoriesPage() {
   return (
     <>
       <h1 className="text-2xl font-semibold tracking-tight">Catégories</h1>
-      <p className="mt-1 mb-6 text-sm text-zinc-600 dark:text-zinc-400">
+      <p className="mt-1 mb-6 text-sm text-zinc-600 dark:text-brand-100/70">
         {isAdmin
           ? "Créez, renommez, déplacez ou supprimez les catégories de services."
           : "Les types de services proposés sur ServiceHub."}
@@ -44,7 +44,7 @@ function CategoryList({ categories }: { categories: CategoryTree[] }) {
       {categories.map((category) => (
         <li
           key={category.id}
-          className="rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-950"
+          className="rounded-2xl border border-brand-100 bg-white p-5 dark:border-brand-800/60 dark:bg-brand-900/30"
         >
           <h2 className="font-medium">{category.name}</h2>
           {category.children.length > 0 && (
@@ -52,7 +52,7 @@ function CategoryList({ categories }: { categories: CategoryTree[] }) {
               {category.children.map((child) => (
                 <li
                   key={child.id}
-                  className="rounded-full bg-zinc-100 px-2.5 py-1 text-xs text-zinc-700 dark:bg-zinc-900 dark:text-zinc-300"
+                  className="rounded-full bg-brand-50 px-2.5 py-1 text-xs text-brand-800 dark:bg-brand-950/60 dark:text-brand-100"
                 >
                   {child.name}
                 </li>

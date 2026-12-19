@@ -168,7 +168,7 @@ export function RequestForm({ categories, request }: RequestFormProps) {
           type="button"
           onClick={() => router.back()}
           disabled={pending}
-          className="h-11 rounded-lg border border-zinc-300 px-4 text-sm font-medium transition hover:bg-zinc-100 disabled:opacity-60 dark:border-zinc-700 dark:hover:bg-zinc-900"
+          className="h-11 rounded-lg border border-brand-200 px-4 text-sm font-medium transition hover:bg-brand-50 disabled:opacity-60 dark:border-brand-700/60 dark:hover:bg-brand-900/40"
         >
           Annuler
         </button>

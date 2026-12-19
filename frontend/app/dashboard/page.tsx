@@ -21,11 +21,11 @@ export default async function DashboardPage() {
       <h1 className="text-2xl font-semibold tracking-tight">
         Bonjour {user.firstName} 👋
       </h1>
-      <p className="mt-1 text-zinc-600 dark:text-zinc-400">
+      <p className="mt-1 text-zinc-600 dark:text-brand-100/70">
         Vous êtes connecté.
       </p>
 
-      <dl className="mt-8 grid grid-cols-1 gap-4 rounded-2xl border border-zinc-200 bg-white p-6 sm:grid-cols-2 dark:border-zinc-800 dark:bg-zinc-950">
+      <dl className="mt-8 grid grid-cols-1 gap-4 rounded-2xl border border-brand-100 bg-white p-6 sm:grid-cols-2 dark:border-brand-800/60 dark:bg-brand-900/30">
         <Info label="Nom" value={`${user.firstName} ${user.lastName}`} />
         <Info label="Email" value={user.email} />
         <Info label="Ville" value={user.city} />

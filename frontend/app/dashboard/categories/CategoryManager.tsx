@@ -26,7 +26,7 @@ function toParentId(value: string): number | null {
 export function CategoryManager({ categories }: { categories: CategoryTree[] }) {
   return (
     <div className="flex flex-col gap-8">
-      <section className="rounded-2xl border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-950">
+      <section className="rounded-2xl border border-brand-100 bg-white p-6 dark:border-brand-800/60 dark:bg-brand-900/30">
         <h2 className="mb-4 font-medium">Nouvelle catégorie</h2>
         <CreateCategoryForm roots={categories} />
       </section>
@@ -38,7 +38,7 @@ export function CategoryManager({ categories }: { categories: CategoryTree[] }) 
           {categories.map((root) => (
             <li
               key={root.id}
-              className="rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-950"
+              className="rounded-2xl border border-brand-100 bg-white p-5 dark:border-brand-800/60 dark:bg-brand-900/30"
             >
               <CategoryItem
                 category={root}
@@ -46,7 +46,7 @@ export function CategoryManager({ categories }: { categories: CategoryTree[] }) 
                 hasChildren={root.children.length > 0}
               />
               {root.children.length > 0 && (
-                <ul className="mt-3 flex flex-col gap-2 border-l border-zinc-200 pl-4 dark:border-zinc-800">
+                <ul className="mt-3 flex flex-col gap-2 border-l border-brand-100 pl-4 dark:border-brand-800/60">
                   {root.children.map((child) => (
                     <li key={child.id}>
                       <CategoryItem category={child} roots={categories} hasChildren={false} />
@@ -188,7 +188,7 @@ function CategoryItem({ category, roots, hasChildren }: CategoryItemProps) {
   return (
     <div>
       <div className="flex items-center justify-between gap-3">
-        <span className={isRoot ? "font-medium" : "text-sm text-zinc-700 dark:text-zinc-300"}>
+        <span className={isRoot ? "font-medium" : "text-sm text-brand-800 dark:text-brand-100"}>
           {category.name}
         </span>
         <div className="flex shrink-0 gap-2">
@@ -250,7 +250,7 @@ function EditCategoryForm({ category, roots, hasChildren, onClose }: EditCategor
     <form
       key={JSON.stringify(v)}
       action={formAction}
-      className="flex flex-col gap-3 rounded-xl bg-zinc-50 p-4 dark:bg-zinc-900/50"
+      className="flex flex-col gap-3 rounded-xl bg-brand-50 p-4 dark:bg-brand-950/40"
       noValidate
     >
       <FormMessage message={state.errors ? undefined : state.message} />
@@ -295,7 +295,7 @@ function EditCategoryForm({ category, roots, hasChildren, onClose }: EditCategor
           type="button"
           onClick={onClose}
           disabled={pending}
-          className="h-11 rounded-lg border border-zinc-300 px-4 text-sm font-medium transition hover:bg-zinc-100 disabled:opacity-60 dark:border-zinc-700 dark:hover:bg-zinc-900"
+          className="h-11 rounded-lg border border-brand-200 px-4 text-sm font-medium transition hover:bg-brand-50 disabled:opacity-60 dark:border-brand-700/60 dark:hover:bg-brand-900/40"
         >
           Annuler
         </button>
@@ -315,7 +315,7 @@ function ActionButton({ danger, className, ...props }: ActionButtonProps) {
       className={`h-8 rounded-lg border px-2.5 text-xs font-medium transition disabled:cursor-not-allowed disabled:opacity-50 ${
         danger
           ? "border-red-200 text-red-700 hover:bg-red-50 dark:border-red-900 dark:text-red-400 dark:hover:bg-red-950"
-          : "border-zinc-300 hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-900"
+          : "border-brand-200 hover:bg-brand-50 dark:border-brand-700/60 dark:hover:bg-brand-900/40"
       } ${className ?? ""}`}
       {...props}
     />

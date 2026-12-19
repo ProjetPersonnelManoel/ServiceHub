@@ -15,15 +15,15 @@ export default function RequestsError({
   }, [error]);
 
   return (
-    <div className="rounded-2xl border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-950">
+    <div className="rounded-2xl border border-brand-100 bg-white p-6 dark:border-brand-800/60 dark:bg-brand-900/30">
       <h1 className="text-lg font-semibold">Impossible de charger les demandes</h1>
-      <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+      <p className="mt-1 text-sm text-zinc-600 dark:text-brand-100/70">
         Le serveur ne répond pas pour le moment. Réessayez dans quelques instants.
       </p>
       <button
         type="button"
         onClick={() => retry()}
-        className="mt-4 h-10 rounded-lg bg-zinc-900 px-4 text-sm font-medium text-white transition hover:bg-zinc-700 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300"
+        className="mt-4 h-10 rounded-lg bg-brand-600 px-4 text-sm font-medium text-white transition hover:bg-brand-700 dark:bg-brand-500 dark:text-brand-950 dark:hover:bg-brand-400"
       >
         Réessayer
       </button>

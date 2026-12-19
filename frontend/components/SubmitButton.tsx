@@ -11,7 +11,7 @@ export function SubmitButton({ pending, children, pendingText }: SubmitButtonPro
     <button
       type="submit"
       disabled={pending}
-      className="h-11 rounded-lg bg-zinc-900 text-sm font-medium text-white transition hover:bg-zinc-700 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300"
+      className="h-11 rounded-lg bg-brand-600 text-sm font-medium text-white transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-brand-500 dark:text-brand-950 dark:hover:bg-brand-400"
     >
       {pending ? pendingText : children}
     </button>

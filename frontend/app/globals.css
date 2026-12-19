@@ -1,21 +1,51 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
+/*
+ * Couleurs de ServiceHub, définies UNE seule fois ici.
+ * Dans les composants, on écrit bg-brand-600, text-accent-600… jamais "emerald" ou "amber" :
+ * pour changer de palette, il suffit de modifier ce bloc.
+ */
 @theme inline {
+  /* Marque (émeraude) : boutons, liens, en-tête, focus */
+  --color-brand-50: var(--color-emerald-50);
+  --color-brand-100: var(--color-emerald-100);
+  --color-brand-200: var(--color-emerald-200);
+  --color-brand-300: var(--color-emerald-300);
+  --color-brand-400: var(--color-emerald-400);
+  --color-brand-500: var(--color-emerald-500);
+  --color-brand-600: var(--color-emerald-600);
+  --color-brand-700: var(--color-emerald-700);
+  --color-brand-800: var(--color-emerald-800);
+  --color-brand-900: var(--color-emerald-900);
+  --color-brand-950: var(--color-emerald-950);
+
+  /* Fin du dégradé de l'en-tête */
+  --color-brand-alt: var(--color-teal-600);
+
+  /* Accent (ambre) : réservé aux prix et budgets, pour qu'ils ressortent */
+  --color-accent-50: var(--color-amber-50);
+  --color-accent-300: var(--color-amber-300);
+  --color-accent-400: var(--color-amber-400);
+  --color-accent-600: var(--color-amber-600);
+  --color-accent-700: var(--color-amber-700);
+
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  /* Titres : Bricolage Grotesque (classe font-display) */
+  --font-display: var(--font-bricolage);
+}
+
+:root {
+  --background: var(--color-emerald-50);
+  --foreground: var(--color-zinc-900);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --background: var(--color-emerald-950);
+    --foreground: var(--color-emerald-50);
   }
 }
 
@@ -23,4 +53,10 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+}
+
+/* Tous les titres de page et de section utilisent la police d'affichage */
+h1,
+h2 {
+  font-family: var(--font-bricolage), var(--font-geist-sans), sans-serif;
 }

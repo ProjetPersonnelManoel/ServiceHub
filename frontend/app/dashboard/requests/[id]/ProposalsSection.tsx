@@ -1,0 +1,139 @@
+import { formatDateTime, formatDays, formatPrice } from "@/lib/requestFormat";
+import type { ProposalWithProvider, ServiceRequest, User } from "@/lib/types";
+import { ProposalStatusBadge } from "@/components/ProposalStatusBadge";
+import { ProposalActionButton } from "./ProposalActionButton";
+import { ProposalForm } from "./ProposalForm";
+
+interface ProposalsSectionProps {
+  request: ServiceRequest;
+  user: User;
+  // Déjà filtrées par le backend : toutes (auteur, admin) ou seulement la sienne (prestataire)
+  proposals: ProposalWithProvider[];
+}
+
+const SECTION =
+  "mt-6 rounded-2xl border border-brand-100 bg-white p-6 dark:border-brand-800/60 dark:bg-brand-900/30";
+
+// Bloc "Propositions" du détail d'une demande, selon le rôle :
+//   - auteur de la demande : les propositions reçues, avec Accepter / Refuser
+//   - admin : les propositions, en lecture seule
+//   - prestataire : sa proposition (avec Retirer) ou le formulaire pour en faire une
+export function ProposalsSection({ request, user, proposals }: ProposalsSectionProps) {
+  if (user.role === "PRESTATAIRE") return <ProviderView request={request} mine={proposals[0]} />;
+
+  const isOwner = request.clientId === user.id;
+  if (!isOwner && user.role !== "ADMIN") return null;
+
+  const canDecide = isOwner && request.status === "OUVERTE";
+
+  return (
+    <section className={SECTION}>
+      <h2 className="font-medium">
+        Propositions reçues{proposals.length > 0 && ` (${proposals.length})`}
+      </h2>
+
+      {proposals.length === 0 ? (
+        <p className="mt-2 text-sm text-zinc-600 dark:text-brand-100/70">
+          {request.status === "OUVERTE"
+            ? "Aucune proposition pour le moment. Les prestataires de la catégorie voient votre demande."
+            : "Aucune proposition n'a été faite pour cette demande."}
+        </p>
+      ) : (
+        <ul className="mt-4 flex flex-col gap-3">
+          {proposals.map((proposal) => (
+            <li
+              key={proposal.id}
+              className={`rounded-xl border p-4 ${
+                proposal.status === "ACCEPTEE"
+                  ? "border-green-300 bg-green-50/50 dark:border-green-900 dark:bg-green-950/30"
+                  : "border-brand-100 dark:border-brand-800/60"
+              }`}
+            >
+              <ProposalSummary proposal={proposal} showProvider />
+              {canDecide && proposal.status === "EN_ATTENTE" && (
+                <div className="mt-4 flex flex-wrap items-start gap-2">
+                  <ProposalActionButton proposalId={proposal.id} action="accept" />
+                  <ProposalActionButton proposalId={proposal.id} action="reject" />
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function ProviderView({ request, mine }: { request: ServiceRequest; mine?: ProposalWithProvider }) {
+  // Proposition active (en attente, acceptée ou refusée) : on l'affiche
+  if (mine && mine.status !== "RETIREE") {
+    return (
+      <section className={SECTION}>
+        <h2 className="font-medium">Votre proposition</h2>
+        <div className="mt-4">
+          <ProposalSummary proposal={mine} />
+        </div>
+        {mine.status === "ACCEPTEE" && (
+          <p className="mt-3 text-sm font-medium text-green-700 dark:text-green-400">
+            Le client a retenu votre proposition.
+          </p>
+        )}
+        {mine.status === "EN_ATTENTE" && request.status === "OUVERTE" && (
+          <div className="mt-4">
+            <ProposalActionButton proposalId={mine.id} action="withdraw" />
+          </div>
+        )}
+      </section>
+    );
+  }
+
+  // Pas de proposition (ou retirée) : formulaire, tant que la demande est ouverte
+  if (request.status !== "OUVERTE") return null;
+  return (
+    <section className={SECTION}>
+      <h2 className="font-medium">Faire une proposition</h2>
+      <p className="mt-1 mb-5 text-sm text-zinc-600 dark:text-brand-100/70">
+        {mine
+          ? "Vous aviez retiré votre proposition. Vous pouvez en envoyer une nouvelle."
+          : "Indiquez votre prix et votre délai : le client comparera les propositions reçues."}
+      </p>
+      <ProposalForm requestId={request.id} previous={mine} />
+    </section>
+  );
+}
+
+function ProposalSummary({
+  proposal,
+  showProvider = false,
+}: {
+  proposal: ProposalWithProvider;
+  showProvider?: boolean;
+}) {
+  return (
+    <div>
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <p className="font-display text-2xl font-bold text-accent-700 dark:text-accent-300">
+            {formatPrice(proposal.price)}
+          </p>
+          <p className="flex flex-wrap gap-x-3 text-sm text-zinc-600 dark:text-brand-100/70">
+            {showProvider && (
+              <>
+                <span className="font-medium text-zinc-900 dark:text-brand-50">
+                  {proposal.provider.firstName} {proposal.provider.lastName.charAt(0)}.
+                </span>
+                <span>{proposal.provider.city}</span>
+              </>
+            )}
+            <span>{formatDays(proposal.estimatedDays)}</span>
+          </p>
+        </div>
+        <ProposalStatusBadge status={proposal.status} />
+      </div>
+      {proposal.message && (
+        <p className="mt-3 text-sm whitespace-pre-line">{proposal.message}</p>
+      )}
+      <p className="mt-2 text-xs text-zinc-500">Envoyée le {formatDateTime(proposal.createdAt)}</p>
+    </div>
+  );
+}

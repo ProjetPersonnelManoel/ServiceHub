@@ -4,9 +4,11 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/session";
 import { getCategoryTree } from "@/lib/categories";
 import { getMyRequests, getOpenRequests } from "@/lib/requests";
+import { getMyProposals } from "@/lib/proposals";
 import { categoryLabels, formatBudget, formatDateTime, PRIORITIES, PRIORITY_LABELS } from "@/lib/requestFormat";
-import type { ServiceRequest } from "@/lib/types";
+import type { ProposalStatus, ServiceRequest } from "@/lib/types";
 import { CategorySelect } from "@/components/CategorySelect";
+import { ProposalStatusBadge } from "@/components/ProposalStatusBadge";
 import { FormField } from "@/components/FormField";
 import { FormMessage } from "@/components/FormMessage";
 import { Pagination } from "@/components/Pagination";
@@ -25,11 +27,14 @@ export default async function RequestsPage({ searchParams }: PageProps<"/dashboa
 
   const params = await searchParams;
   const isClient = user.role === "CLIENT";
-  const [result, categories] = await Promise.all([
+  const [result, categories, myProposals] = await Promise.all([
     isClient ? getMyRequests(params) : getOpenRequests(params),
     getCategoryTree(),
+    // Prestataire : pour marquer les demandes auxquelles il a déjà répondu
+    user.role === "PRESTATAIRE" ? getMyProposals() : Promise.resolve([]),
   ]);
   const labels = categoryLabels(categories);
+  const proposalByRequest = new Map(myProposals.map((p) => [p.requestId, p.status]));
   const value = (key: string) => (typeof params[key] === "string" ? params[key] : "");
   const hasFilters = ["q", "categoryId", "location", "budgetMax", "priority"].some((k) => value(k));
 
@@ -40,7 +45,7 @@ export default async function RequestsPage({ searchParams }: PageProps<"/dashboa
           <h1 className="text-2xl font-semibold tracking-tight">
             {isClient ? "Mes demandes" : "Demandes ouvertes"}
           </h1>
-          <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+          <p className="mt-1 text-sm text-zinc-600 dark:text-brand-100/70">
             {isClient
               ? "Suivez vos demandes de service et leur avancement."
               : "Les besoins publiés par les clients, en attente d'un prestataire."}
@@ -49,7 +54,7 @@ export default async function RequestsPage({ searchParams }: PageProps<"/dashboa
         {isClient && (
           <Link
             href={`${BASE_PATH}/new`}
-            className="h-11 rounded-lg bg-zinc-900 px-4 text-sm font-medium leading-11 text-white transition hover:bg-zinc-700 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300"
+            className="h-11 rounded-lg bg-brand-600 px-4 text-sm font-medium leading-11 text-white transition hover:bg-brand-700 dark:bg-brand-500 dark:text-brand-950 dark:hover:bg-brand-400"
           >
             Nouvelle demande
           </Link>
@@ -58,7 +63,7 @@ export default async function RequestsPage({ searchParams }: PageProps<"/dashboa
 
       <form
         method="get"
-        className="mt-6 grid grid-cols-1 gap-4 rounded-2xl border border-zinc-200 bg-white p-5 sm:grid-cols-2 lg:grid-cols-3 dark:border-zinc-800 dark:bg-zinc-950"
+        className="mt-6 grid grid-cols-1 gap-4 rounded-2xl border border-brand-100 bg-white p-5 sm:grid-cols-2 lg:grid-cols-3 dark:border-brand-800/60 dark:bg-brand-900/30"
       >
         <FormField
           label="Mot-clé"
@@ -100,14 +105,14 @@ export default async function RequestsPage({ searchParams }: PageProps<"/dashboa
         <div className="flex items-end gap-2">
           <button
             type="submit"
-            className="h-11 flex-1 rounded-lg bg-zinc-900 px-4 text-sm font-medium text-white transition hover:bg-zinc-700 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300"
+            className="h-11 flex-1 rounded-lg bg-brand-600 px-4 text-sm font-medium text-white transition hover:bg-brand-700 dark:bg-brand-500 dark:text-brand-950 dark:hover:bg-brand-400"
           >
             Filtrer
           </button>
           {hasFilters && (
             <Link
               href={BASE_PATH}
-              className="h-11 rounded-lg border border-zinc-300 px-4 text-sm font-medium leading-11 transition hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-900"
+              className="h-11 rounded-lg border border-brand-200 px-4 text-sm font-medium leading-11 transition hover:bg-brand-50 dark:border-brand-700/60 dark:hover:bg-brand-900/40"
             >
               Effacer
             </Link>
@@ -122,7 +127,7 @@ export default async function RequestsPage({ searchParams }: PageProps<"/dashboa
           <EmptyState isClient={isClient} hasFilters={hasFilters} />
         ) : (
           <>
-            <p className="mb-3 text-sm text-zinc-600 dark:text-zinc-400">
+            <p className="mb-3 text-sm text-zinc-600 dark:text-brand-100/70">
               {result.data.pagination.total} demande{result.data.pagination.total > 1 ? "s" : ""}
             </p>
             <ul className="flex flex-col gap-3">
@@ -131,6 +136,7 @@ export default async function RequestsPage({ searchParams }: PageProps<"/dashboa
                   key={request.id}
                   request={request}
                   category={labels.get(request.categoryId) ?? "Catégorie inconnue"}
+                  myProposal={proposalByRequest.get(request.id)}
                 />
               ))}
             </ul>
@@ -147,24 +153,43 @@ export default async function RequestsPage({ searchParams }: PageProps<"/dashboa
   );
 }
 
-function RequestCard({ request, category }: { request: ServiceRequest; category: string }) {
+interface RequestCardProps {
+  request: ServiceRequest;
+  category: string;
+  // Statut de la proposition du prestataire connecté sur cette demande, s'il en a fait une
+  myProposal?: ProposalStatus;
+}
+
+function RequestCard({ request, category, myProposal }: RequestCardProps) {
   return (
     <li>
       <Link
         href={`${BASE_PATH}/${request.id}`}
-        className="block rounded-2xl border border-zinc-200 bg-white p-5 transition hover:border-zinc-400 dark:border-zinc-800 dark:bg-zinc-950 dark:hover:border-zinc-600"
+        className="block rounded-2xl border border-brand-100 bg-white p-5 transition hover:border-brand-400 dark:border-brand-800/60 dark:bg-brand-900/30 dark:hover:border-brand-600"
       >
         <div className="flex items-start justify-between gap-3">
           <h2 className="font-medium">{request.title}</h2>
           <StatusBadge status={request.status} />
         </div>
-        <p className="mt-1 line-clamp-2 text-sm text-zinc-600 dark:text-zinc-400">
+        {myProposal && myProposal !== "RETIREE" && (
+          <p className="mt-2 flex items-center gap-2 text-xs text-zinc-600 dark:text-brand-100/70">
+            Votre proposition : <ProposalStatusBadge status={myProposal} />
+          </p>
+        )}
+        <p className="mt-1 line-clamp-2 text-sm text-zinc-600 dark:text-brand-100/70">
           {request.description}
         </p>
         <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-500">
           <span>{category}</span>
           {request.location && <span>{request.location}</span>}
-          <span>Budget : {formatBudget(request.budget)}</span>
+          <span>
+            Budget :{" "}
+            <span
+              className={request.budget !== null ? "font-semibold text-accent-700 dark:text-accent-300" : ""}
+            >
+              {formatBudget(request.budget)}
+            </span>
+          </span>
           {request.priority !== "NORMALE" && <span>Priorité {PRIORITY_LABELS[request.priority].toLowerCase()}</span>}
           <span>Publiée le {formatDateTime(request.createdAt)}</span>
         </p>
@@ -175,7 +200,7 @@ function RequestCard({ request, category }: { request: ServiceRequest; category:
 
 function EmptyState({ isClient, hasFilters }: { isClient: boolean; hasFilters: boolean }) {
   return (
-    <div className="rounded-2xl border border-dashed border-zinc-300 p-8 text-center dark:border-zinc-700">
+    <div className="rounded-2xl border border-dashed border-brand-200 p-8 text-center dark:border-brand-700/60">
       <p className="font-medium">
         {hasFilters
           ? "Aucune demande ne correspond à ces filtres."
