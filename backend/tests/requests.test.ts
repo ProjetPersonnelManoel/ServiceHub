@@ -91,6 +91,14 @@ vi.mock("../src/repositories/requests.repositories", () => ({
       addEvent(id, actorId, from, to);
       return true;
     }
+    // Même règle que la vraie transaction (les propositions et réservations sont testées ailleurs)
+    async cancelRequest(id: number, from: RequestStatus, actorId: number) {
+      const req = store.requests.find((r) => r.id === id && r.status === from);
+      if (!req) return false;
+      req.status = "ANNULEE";
+      addEvent(id, actorId, from, "ANNULEE");
+      return true;
+    }
     async findHistory(requestId: number) {
       return store.events.filter((e) => e.requestId === requestId);
     }
@@ -416,6 +424,20 @@ describe("POST /api/requests/:id/cancel", () => {
 
     const res = await request(app).post(`/api/requests/${id}/cancel`).set("Cookie", client);
     expect(res.status).toBe(409);
+  });
+
+  it("annule une demande attribuée, mais plus une fois le service commencé (409)", async () => {
+    const assigned = await createAs(client);
+    store.requests.find((r) => r.id === assigned.id)!.status = "ATTRIBUEE";
+    const res = await request(app).post(`/api/requests/${assigned.id}/cancel`).set("Cookie", client);
+    expect(res.status).toBe(200);
+    expect(store.events.at(-1)).toMatchObject({ oldStatus: "ATTRIBUEE", newStatus: "ANNULEE" });
+
+    const started = await createAs(client);
+    store.requests.find((r) => r.id === started.id)!.status = "EN_COURS";
+    const refused = await request(app).post(`/api/requests/${started.id}/cancel`).set("Cookie", client);
+    expect(refused.status).toBe(409);
+    expect(refused.body.message).toMatch(/commencé/);
   });
 
   it("refuse si un autre client essaie d'annuler (404)", async () => {

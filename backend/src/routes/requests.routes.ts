@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { RequestsController } from "../controllers/requests.controller";
 import { ProposalsController } from "../controllers/proposals.controller";
+import { BookingsController } from "../controllers/bookings.controller";
 import { authenticate, authorize } from "../middlewares/auth.middlewares";
 import { validate } from "../middlewares/validate.middlewares";
 import {
@@ -15,6 +16,7 @@ export const requestsRouter = (): Router => {
   const router = Router();
   const controller = new RequestsController();
   const proposals = new ProposalsController();
+  const bookings = new BookingsController();
   const clientOnly = authorize("CLIENT");
   const validId = validate(requestIdParamSchema, "params");
   const validQuery = validate(requestListQuerySchema, "query");
@@ -44,6 +46,9 @@ export const requestsRouter = (): Router => {
     validate(proposalCreateSchema),
     proposals.create,
   );
+
+  // Réservation d'une demande : visible par le client, le prestataire choisi et l'admin
+  router.get("/:id/booking", validId, bookings.getForRequest);
 
   return router;
 };

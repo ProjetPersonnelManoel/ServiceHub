@@ -1,6 +1,6 @@
 import { db } from "../db/connection";
-import { requestEvents, requests } from "../db/schema";
-import { and, asc, count, desc, eq, gte, like, lte, or, type SQL } from "drizzle-orm";
+import { bookings, proposals, requestEvents, requests } from "../db/schema";
+import { and, asc, count, desc, eq, gte, inArray, like, lte, or, type SQL } from "drizzle-orm";
 import type {
   RequestCreateRequest,
   RequestEvent,
@@ -20,6 +20,9 @@ export type RequestFilters = RequestListQuery & {
 // Dans un LIKE, % et _ sont des jokers : on les neutralise pour chercher le texte tel quel
 // ("100%" doit chercher "100%", pas "100 suivi de n'importe quoi")
 const escapeLike = (text: string) => text.replace(/[\\%_]/g, "\\$&");
+
+// Levée dans une transaction pour tout annuler (rollback) quand une condition n'est plus remplie
+class CancelRollback extends Error {}
 
 // Accès à la base uniquement : les règles métier (propriétaire, transitions de statut,
 // catégorie valide) sont dans le service
@@ -126,6 +129,56 @@ export class RequestRepository {
       });
       return true;
     });
+  }
+
+  // Annulation, tout ou rien (transaction) :
+  //   1. la demande passe de "from" (OUVERTE ou ATTRIBUEE) à ANNULEE
+  //   2. le changement est historisé
+  //   3. les propositions encore en attente sont refusées
+  //   4. si un prestataire avait été choisi (ATTRIBUEE), sa réservation CONFIRMEE est annulée
+  // Renvoie false (et rien n'est modifié) si la demande ou la réservation a changé entre-temps
+  async cancelRequest(id: number, from: RequestStatus, actorId: number): Promise<boolean> {
+    try {
+      await db.transaction(async (tx) => {
+        const [requestUpdate] = await tx
+          .update(requests)
+          .set({ status: "ANNULEE" })
+          .where(and(eq(requests.id, id), eq(requests.status, from)));
+        if (requestUpdate.affectedRows === 0) throw new CancelRollback();
+
+        await tx.insert(requestEvents).values({
+          requestId: id,
+          actorId,
+          oldStatus: from,
+          newStatus: "ANNULEE",
+        });
+
+        await tx
+          .update(proposals)
+          .set({ status: "REFUSEE" })
+          .where(and(eq(proposals.requestId, id), eq(proposals.status, "EN_ATTENTE")));
+
+        if (from === "ATTRIBUEE") {
+          const [bookingUpdate] = await tx
+            .update(bookings)
+            .set({ status: "ANNULEE" })
+            .where(
+              and(
+                eq(bookings.status, "CONFIRMEE"),
+                inArray(
+                  bookings.proposalId,
+                  tx.select({ id: proposals.id }).from(proposals).where(eq(proposals.requestId, id)),
+                ),
+              ),
+            );
+          if (bookingUpdate.affectedRows === 0) throw new CancelRollback();
+        }
+      });
+      return true;
+    } catch (error) {
+      if (error instanceof CancelRollback) return false;
+      throw error;
+    }
   }
 
   // Historique dans l'ordre chronologique (id en second : deux événements à la même milliseconde)

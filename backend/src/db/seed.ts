@@ -1,9 +1,12 @@
-// Données de référence : catégories et sous-catégories de services.
+// Données de départ : catégories de services + comptes de test (hors production).
 // Lancer avec : npm run seed
-// Idempotent : on peut le relancer sans créer de doublons (les catégories existantes sont ignorées)
+// Idempotent : on peut le relancer sans créer de doublons (ce qui existe déjà est ignoré)
 import "dotenv/config";
-import { closeConnection } from "./connection";
+import bcrypt from "bcrypt";
+import { db, closeConnection } from "./connection";
+import { users } from "./schema";
 import { CategoryRepository } from "../repositories/categories.repositories";
+import { AuthRepository } from "../repositories/auth.repositories";
 
 // Catégorie principale -> sous-catégories (2 niveaux maximum, comme dans le service)
 const CATEGORIES: Record<string, string[]> = {
@@ -35,7 +38,18 @@ const CATEGORIES: Record<string, string[]> = {
   Automobile: ["Mécanique", "Lavage de voiture"],
 };
 
+// Comptes de test : tous avec le même mot de passe, pour se connecter vite pendant le développement
+const TEST_PASSWORD = "motdepasse123";
+const TEST_USERS: Omit<typeof users.$inferInsert, "password">[] = [
+  { email: "admin@servicehub.com", role: "ADMIN", firstName: "Admin", lastName: "ServiceHub", city: "Rivière-du-Loup" },
+  { email: "ana@servicehub.com", role: "CLIENT", firstName: "Ana", lastName: "Gagnon", city: "Rivière-du-Loup" },
+  { email: "bob@servicehub.com", role: "CLIENT", firstName: "Bob", lastName: "Côté", city: "Rimouski" },
+  { email: "paul@servicehub.com", role: "PRESTATAIRE", firstName: "Paul", lastName: "Tremblay", city: "Rivière-du-Loup" },
+  { email: "marc@servicehub.com", role: "PRESTATAIRE", firstName: "Marc", lastName: "Bouchard", city: "Rimouski" },
+];
+
 const repo = new CategoryRepository();
+const authRepo = new AuthRepository();
 
 // Renvoie la catégorie existante, ou la crée si elle n'existe pas encore
 async function findOrCreate(name: string, parentId: number | null) {
@@ -45,7 +59,7 @@ async function findOrCreate(name: string, parentId: number | null) {
   return { category, created: true };
 }
 
-async function seed() {
+async function seedCategories() {
   let created = 0;
   let skipped = 0;
   const count = (wasCreated: boolean) => (wasCreated ? created++ : skipped++);
@@ -60,7 +74,33 @@ async function seed() {
     }
   }
 
-  console.log(`Seed terminé : ${created} catégorie(s) créée(s), ${skipped} déjà présente(s).`);
+  console.log(`Catégories : ${created} créée(s), ${skipped} déjà présente(s).`);
+}
+
+// Insertion directe (pas par l'inscription) : c'est la seule façon de créer un ADMIN
+async function seedUsers() {
+  // Jamais de comptes au mot de passe connu sur le serveur de production
+  if (process.env.NODE_ENV === "production") {
+    console.log("Comptes de test : ignorés en production.");
+    return;
+  }
+
+  const password = await bcrypt.hash(TEST_PASSWORD, 10); // même hash que l'inscription
+  let created = 0;
+  for (const user of TEST_USERS) {
+    if (await authRepo.findUserByEmail(user.email)) continue;
+    await db.insert(users).values({ ...user, password });
+    created++;
+  }
+  console.log(
+    `Comptes de test : ${created} créé(s), ${TEST_USERS.length - created} déjà présent(s). ` +
+      `Mot de passe : ${TEST_PASSWORD}`,
+  );
+}
+
+async function seed() {
+  await seedCategories();
+  await seedUsers();
 }
 
 seed()
