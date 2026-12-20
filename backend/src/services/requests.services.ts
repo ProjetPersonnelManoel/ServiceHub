@@ -74,7 +74,22 @@ export class RequestService {
   async cancelRequest(user: JwtPayload, id: number): Promise<ServiceRequest> {
     const request = await this.findVisibleOrFail(user, id);
     this.assertOwner(user, request);
-    return this.changeStatus(request, "ANNULEE", user.id);
+    if (!STATUS_TRANSITIONS[request.status].includes("ANNULEE")) {
+      throw new AppError(
+        409,
+        request.status === "EN_COURS"
+          ? "Le service a commencé : la demande ne peut plus être annulée"
+          : "Cette demande ne peut plus être annulée",
+      );
+    }
+
+    // Annule aussi ce qui en dépend : propositions en attente refusées, réservation annulée
+    if (!(await repo.cancelRequest(request.id, request.status, user.id))) {
+      throw new AppError(409, "La demande a été modifiée entre-temps, rechargez la page");
+    }
+    const updated = await repo.findRequestById(request.id);
+    if (!updated) throw new AppError(404, NOT_FOUND_MESSAGE);
+    return updated;
   }
 
   // Historique : réservé au propriétaire et à l'administrateur
@@ -85,7 +100,7 @@ export class RequestService {
   }
 
   // Seul point d'entrée pour changer un statut : vérifie la transition, puis historise.
-  // Public : les modules Propositions et Réservations l'utiliseront (ATTRIBUEE, EN_COURS…)
+  // (l'annulation a sa propre méthode : elle touche aussi les propositions et la réservation)
   async changeStatus(
     request: ServiceRequest,
     to: RequestStatus,

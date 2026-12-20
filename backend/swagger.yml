@@ -24,6 +24,8 @@ tags:
     description: Demandes de service publiées par les clients
   - name: Proposals
     description: Propositions des prestataires sur les demandes
+  - name: Bookings
+    description: Réservations (une proposition acceptée devient une prestation)
   - name: Divers
     description: Santé du serveur
 
@@ -575,7 +577,10 @@ paths:
       operationId: cancelRequest
       description: |
         Passe la demande de `OUVERTE` (ou `ATTRIBUEE`) à `ANNULEE` et l'ajoute à
-        l'historique. Une seconde annulation, même simultanée, renvoie 409.
+        l'historique. Dans la même transaction, les propositions encore en attente passent
+        à `REFUSEE` et, si un prestataire avait été choisi, la réservation à `ANNULEE`.
+        Impossible une fois le service commencé (`EN_COURS`). Une seconde annulation,
+        même simultanée, renvoie 409.
       security:
         - cookieAuth: []
       responses:
@@ -829,6 +834,182 @@ paths:
         "409":
           $ref: "#/components/responses/ProposalNotPending"
 
+  /requests/{id}/booking:
+    parameters:
+      - $ref: "#/components/parameters/RequestId"
+    get:
+      tags: [Bookings]
+      summary: Réservation d'une demande
+      operationId: getRequestBooking
+      description: |
+        Visible par le client auteur, le prestataire choisi et l'admin.
+        404 tant qu'aucune proposition n'a été acceptée, et pour les prestataires non retenus.
+      security:
+        - cookieAuth: []
+      responses:
+        "200":
+          description: Réservation de la demande
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BookingResponse"
+        "400":
+          $ref: "#/components/responses/InvalidId"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/BookingNotFound"
+
+  /bookings/mine:
+    get:
+      tags: [Bookings]
+      summary: Mes réservations (CLIENT ou PRESTATAIRE)
+      operationId: listMyBookings
+      description: Celles où l'utilisateur est le client ou le prestataire, des plus récentes aux plus anciennes.
+      security:
+        - cookieAuth: []
+      parameters:
+        - name: status
+          in: query
+          required: false
+          description: Filtrer par statut
+          schema:
+            $ref: "#/components/schemas/BookingStatus"
+      responses:
+        "200":
+          description: Réservations de l'utilisateur connecté
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  bookings:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Booking"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /bookings/{id}:
+    parameters:
+      - $ref: "#/components/parameters/BookingId"
+    get:
+      tags: [Bookings]
+      summary: Une réservation
+      operationId: getBooking
+      description: Visible par le client, le prestataire choisi et l'admin (404 pour les autres).
+      security:
+        - cookieAuth: []
+      responses:
+        "200":
+          description: La réservation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BookingResponse"
+        "400":
+          $ref: "#/components/responses/InvalidId"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/BookingNotFound"
+
+  /bookings/{id}/start:
+    parameters:
+      - $ref: "#/components/parameters/BookingId"
+    post:
+      tags: [Bookings]
+      summary: Démarrer le service (PRESTATAIRE choisi)
+      operationId: startBooking
+      description: |
+        La réservation passe de `CONFIRMEE` à `EN_COURS` (date de début enregistrée) et la
+        demande de `ATTRIBUEE` à `EN_COURS` (ajouté à l'historique), dans une transaction.
+      security:
+        - cookieAuth: []
+      responses:
+        "200":
+          description: Service démarré
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BookingResponse"
+        "400":
+          $ref: "#/components/responses/InvalidId"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/BookingNotFound"
+        "409":
+          $ref: "#/components/responses/BookingConflict"
+
+  /bookings/{id}/complete:
+    parameters:
+      - $ref: "#/components/parameters/BookingId"
+    post:
+      tags: [Bookings]
+      summary: Confirmer la fin du service (CLIENT)
+      operationId: completeBooking
+      description: |
+        La réservation passe de `EN_COURS` à `TERMINEE` (date de fin enregistrée) et la
+        demande de `EN_COURS` à `TERMINEE` (ajouté à l'historique), dans une transaction.
+      security:
+        - cookieAuth: []
+      responses:
+        "200":
+          description: Service terminé
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BookingResponse"
+        "400":
+          $ref: "#/components/responses/InvalidId"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/BookingNotFound"
+        "409":
+          $ref: "#/components/responses/BookingConflict"
+
+  /bookings/{id}/cancel:
+    parameters:
+      - $ref: "#/components/parameters/BookingId"
+    post:
+      tags: [Bookings]
+      summary: Annuler la réservation (CLIENT ou PRESTATAIRE)
+      operationId: cancelBooking
+      description: |
+        Possible tant que le service n'a pas commencé. La réservation et la demande passent
+        à `ANNULEE` dans une transaction (même effet que l'annulation de la demande).
+      security:
+        - cookieAuth: []
+      responses:
+        "200":
+          description: Réservation annulée
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BookingResponse"
+        "400":
+          $ref: "#/components/responses/InvalidId"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/BookingNotFound"
+        "409":
+          $ref: "#/components/responses/BookingConflict"
+
 components:
   securitySchemes:
     cookieAuth:
@@ -844,6 +1025,16 @@ components:
         type: string
 
   parameters:
+    BookingId:
+      name: id
+      in: path
+      required: true
+      description: Identifiant de la réservation (entier positif)
+      schema:
+        type: integer
+        minimum: 1
+        example: 1
+
     ProposalId:
       name: id
       in: path
@@ -946,6 +1137,90 @@ components:
         example: 1
 
   schemas:
+    BookingStatus:
+      type: string
+      enum: [CONFIRMEE, EN_COURS, TERMINEE, ANNULEE]
+
+    Booking:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        proposalId:
+          type: integer
+          example: 4
+        status:
+          $ref: "#/components/schemas/BookingStatus"
+        startedAt:
+          type: string
+          format: date-time
+          nullable: true
+        completedAt:
+          type: string
+          format: date-time
+          nullable: true
+        request:
+          type: object
+          properties:
+            id:
+              type: integer
+              example: 1
+            title:
+              type: string
+              example: Fuite sous l'évier
+            status:
+              $ref: "#/components/schemas/RequestStatus"
+            location:
+              type: string
+              nullable: true
+              example: Rimouski
+            desiredDate:
+              type: string
+              format: date
+              nullable: true
+              example: "2027-01-15"
+        proposal:
+          type: object
+          properties:
+            id:
+              type: integer
+              example: 4
+            price:
+              type: number
+              example: 120
+            estimatedDays:
+              type: integer
+              nullable: true
+              example: 1
+        client:
+          $ref: "#/components/schemas/PublicUser"
+        provider:
+          $ref: "#/components/schemas/PublicUser"
+
+    PublicUser:
+      type: object
+      description: Infos publiques d'un utilisateur (ni email ni mot de passe)
+      properties:
+        id:
+          type: integer
+          example: 9
+        firstName:
+          type: string
+          example: Paul
+        lastName:
+          type: string
+          example: Tremblay
+        city:
+          type: string
+          example: Rimouski
+
+    BookingResponse:
+      type: object
+      properties:
+        booking:
+          $ref: "#/components/schemas/Booking"
+
     ProposalStatus:
       type: string
       enum: [EN_ATTENTE, ACCEPTEE, REFUSEE, RETIREE]
@@ -1521,7 +1796,7 @@ components:
           schema:
             $ref: "#/components/schemas/Error"
           example:
-            message: Impossible de passer une demande de ANNULEE à ANNULEE
+            message: Cette demande ne peut plus être annulée
 
     ProposalNotFound:
       description: Proposition introuvable, ou que l'utilisateur n'a pas le droit de modifier
@@ -1540,3 +1815,21 @@ components:
             $ref: "#/components/schemas/Error"
           example:
             message: Seule une proposition en attente peut être retirée
+
+    BookingNotFound:
+      description: Réservation introuvable, ou que l'utilisateur n'a pas le droit de voir
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            message: Réservation introuvable
+
+    BookingConflict:
+      description: Le statut ne permet pas cette action, ou a changé entre-temps
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            message: "Le service a commencé : la réservation ne peut plus être annulée"
