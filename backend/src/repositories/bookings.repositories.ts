@@ -80,6 +80,12 @@ export class BookingRepository {
     return rows.map((r) => this.toDetail(r));
   }
 
+  // Toutes les réservations (admin)
+  async findAll(status?: BookingStatus): Promise<BookingDetail[]> {
+    const rows = await this.selectDetails(status ? eq(bookings.status, status) : undefined);
+    return rows.map((r) => this.toDetail(r));
+  }
+
   // Démarrer ou terminer, tout ou rien (transaction) :
   //   1. la réservation passe de step.from à step.to (+ date de début ou de fin)
   //   2. la demande passe de step.requestFrom à step.requestTo

@@ -13,6 +13,9 @@ export const bookingsRouter = (): Router => {
 
   router.use(authenticate);
 
+  // Toutes les réservations : vue d'ensemble de l'admin
+  router.get("/", authorize("ADMIN"), validate(bookingListQuerySchema, "query"), controller.listAll);
+
   // "/mine" AVANT "/:id", sinon Express prendrait "mine" pour un id
   router.get(
     "/mine",

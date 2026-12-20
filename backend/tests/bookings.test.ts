@@ -52,6 +52,9 @@ vi.mock("../src/repositories/bookings.repositories", () => ({
       const b = store.bookings.find((x) => detail(x).request.id === requestId);
       return b ? detail(b) : null;
     }
+    async findAll(status?: BookingStatus) {
+      return store.bookings.map(detail).filter((d) => !status || d.status === status);
+    }
     async findForUser(userId: number, status?: BookingStatus) {
       return store.bookings
         .map(detail)
@@ -239,6 +242,27 @@ describe("GET /api/bookings/mine", () => {
   it("refuse un statut invalide (400) et l'admin (403)", async () => {
     expect((await get("/api/bookings/mine?status=PERDUE", client)).status).toBe(400);
     expect((await get("/api/bookings/mine", admin)).status).toBe(403);
+  });
+});
+
+describe("GET /api/bookings (admin)", () => {
+  it("l'admin voit toutes les réservations, filtrables par statut", async () => {
+    addBooking(1001, 1003);
+    const second = addBooking(1002, 1004);
+    second.booking.status = "EN_COURS";
+
+    const all = await get("/api/bookings", admin);
+    expect(all.status).toBe(200);
+    expect(all.body.bookings).toHaveLength(2);
+
+    const running = await get("/api/bookings?status=EN_COURS", admin);
+    expect(running.body.bookings.map((b: Booking) => b.id)).toEqual([second.booking.id]);
+    expect((await get("/api/bookings?status=PERDUE", admin)).status).toBe(400);
+  });
+
+  it("est refusé aux clients et aux prestataires (403)", async () => {
+    expect((await get("/api/bookings", client)).status).toBe(403);
+    expect((await get("/api/bookings", paul)).status).toBe(403);
   });
 });
 

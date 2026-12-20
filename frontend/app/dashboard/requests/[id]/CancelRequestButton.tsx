@@ -12,7 +12,7 @@ export function CancelRequestButton({ requestId }: { requestId: number }) {
   const [error, setError] = useState<string>();
 
   function cancel() {
-    if (!confirm("Annuler cette demande ? Les prestataires ne la verront plus.")) return;
+    if (!confirm("Annuler cette demande ? Les prestataires ne la verront plus et les propositions en attente seront refusées.")) return;
     setError(undefined);
     startTransition(async () => {
       try {

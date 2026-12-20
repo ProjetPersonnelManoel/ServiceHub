@@ -1,4 +1,4 @@
-import type { CategoryTree, ProposalStatus, RequestPriority, RequestStatus } from "./types";
+import type { BookingStatus, CategoryTree, ProposalStatus, RequestPriority, RequestStatus } from "./types";
 
 // Libellés et mise en forme partagés par les Server et Client Components
 // (pas d'import de next/headers ici, sinon un Client Component ne pourrait pas l'utiliser)
@@ -61,3 +61,12 @@ export function formatDays(days: number | null): string {
   if (days === null) return "Délai non précisé";
   return days === 1 ? "1 jour" : `${days} jours`;
 }
+
+export const BOOKING_STATUS_LABELS: Record<BookingStatus, string> = {
+  CONFIRMEE: "Confirmée",
+  EN_COURS: "En cours",
+  TERMINEE: "Terminée",
+  ANNULEE: "Annulée",
+};
+
+export const BOOKING_STATUSES = Object.keys(BOOKING_STATUS_LABELS) as BookingStatus[];

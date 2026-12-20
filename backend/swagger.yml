@@ -860,6 +860,40 @@ paths:
         "404":
           $ref: "#/components/responses/BookingNotFound"
 
+  /bookings:
+    get:
+      tags: [Bookings]
+      summary: Toutes les réservations (ADMIN)
+      operationId: listAllBookings
+      description: Vue d'ensemble de l'admin, des plus récentes aux plus anciennes.
+      security:
+        - cookieAuth: []
+      parameters:
+        - name: status
+          in: query
+          required: false
+          description: Filtrer par statut
+          schema:
+            $ref: "#/components/schemas/BookingStatus"
+      responses:
+        "200":
+          description: Toutes les réservations
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  bookings:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Booking"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
   /bookings/mine:
     get:
       tags: [Bookings]

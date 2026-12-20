@@ -21,6 +21,11 @@ export class BookingsController {
     res.json({ bookings });
   };
 
+  listAll = async (_req: Request, res: Response) => {
+    const bookings = await service.listAll(res.locals.query as BookingListQuery);
+    res.json({ bookings });
+  };
+
   getById = async (req: Request, res: Response) => {
     const booking = await service.getBooking(req.user!, Number(req.params.id));
     res.json({ booking });

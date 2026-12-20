@@ -20,6 +20,13 @@ const connection = mysql.createPool({
   queueLimit: 0,
 });
 
+// Drizzle lit et écrit les TIMESTAMP en UTC. La session MariaDB doit donc être en UTC elle aussi,
+// sinon les dates remplies par la base (created_at = NOW()) sont décalées du fuseau du serveur
+// (5 h au Québec). La commande passe avant toute requête faite sur la nouvelle connexion
+connection.pool.on("connection", (conn) => {
+  conn.query("SET time_zone = '+00:00'");
+});
+
 export const db = drizzle(connection, { schema, mode: "default" });
 
 // Ferme le pool (scripts ponctuels comme le seed, sinon Node reste bloqué)
