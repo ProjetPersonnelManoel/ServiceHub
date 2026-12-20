@@ -95,3 +95,33 @@ export interface ProposalWithProvider extends Proposal {
 export interface ProposalWithRequest extends Proposal {
   request: { id: number; title: string; status: RequestStatus };
 }
+
+// ----- Réservations -----
+export type BookingStatus = "CONFIRMEE" | "EN_COURS" | "TERMINEE" | "ANNULEE";
+
+// Infos publiques d'un utilisateur (ni email ni mot de passe)
+export interface PublicUser {
+  id: number;
+  firstName: string;
+  lastName: string;
+  city: string;
+}
+
+// Réservation telle que renvoyée par l'API : avec la demande, le prix convenu et les deux parties
+export interface Booking {
+  id: number;
+  proposalId: number;
+  status: BookingStatus;
+  startedAt: string | null;
+  completedAt: string | null;
+  request: {
+    id: number;
+    title: string;
+    status: RequestStatus;
+    location: string | null;
+    desiredDate: string | null;
+  };
+  proposal: { id: number; price: number; estimatedDays: number | null };
+  client: PublicUser;
+  provider: PublicUser;
+}

@@ -5,6 +5,7 @@ import { getCurrentUser } from "@/lib/session";
 import { getCategoryTree } from "@/lib/categories";
 import { getRequest, getRequestHistory } from "@/lib/requests";
 import { getRequestProposals } from "@/lib/proposals";
+import { getRequestBooking } from "@/lib/bookings";
 import {
   categoryLabels,
   formatBudget,
@@ -17,6 +18,7 @@ import type { RequestEvent } from "@/lib/types";
 import { StatusBadge } from "@/components/StatusBadge";
 import { CancelRequestButton } from "./CancelRequestButton";
 import { ProposalsSection } from "./ProposalsSection";
+import { BookingSection } from "./BookingSection";
 
 export const metadata: Metadata = { title: "Demande" };
 
@@ -30,16 +32,19 @@ export default async function RequestDetailPage({ params }: PageProps<"/dashboar
   if (!request) notFound();
 
   // history : null si l'utilisateur n'y a pas accès (prestataire)
-  const [history, categories, proposals] = await Promise.all([
+  // booking : null tant qu'aucune proposition n'est acceptée, ou pour les prestataires non retenus
+  const [history, categories, proposals, booking] = await Promise.all([
     getRequestHistory(request.id),
     getCategoryTree(),
     getRequestProposals(request.id),
+    request.status === "OUVERTE" ? null : getRequestBooking(request.id),
   ]);
   const category = categoryLabels(categories).get(request.categoryId) ?? "Catégorie inconnue";
 
   const isOwner = request.clientId === user.id;
   const canEdit = isOwner && request.status === "OUVERTE";
-  const canCancel = isOwner && (request.status === "OUVERTE" || request.status === "ATTRIBUEE");
+  // Une fois un prestataire choisi, on annule par la réservation (bloc "Réservation")
+  const canCancel = isOwner && request.status === "OUVERTE";
 
   return (
     <>
@@ -83,6 +88,8 @@ export default async function RequestDetailPage({ params }: PageProps<"/dashboar
           </div>
         )}
       </section>
+
+      {booking && <BookingSection booking={booking} user={user} />}
 
       <ProposalsSection request={request} user={user} proposals={proposals} />
 

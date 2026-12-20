@@ -8,6 +8,8 @@ import type { Role } from "@/lib/types";
 const NAV_LINKS: { href: string; label: string; roles?: Role[] }[] = [
   { href: "/dashboard/requests", label: "Demandes" },
   { href: "/dashboard/proposals", label: "Mes propositions", roles: ["PRESTATAIRE"] },
+  { href: "/dashboard/bookings", label: "Mes réservations", roles: ["CLIENT", "PRESTATAIRE"] },
+  { href: "/dashboard/bookings", label: "Réservations", roles: ["ADMIN"] },
   { href: "/dashboard/categories", label: "Catégories" },
   { href: "/dashboard/password", label: "Mot de passe" },
 ];

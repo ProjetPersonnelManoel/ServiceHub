@@ -39,6 +39,11 @@ export class BookingService {
     return repo.findForUser(user.id, status);
   }
 
+  // Vue d'ensemble pour l'admin (la route est réservée au rôle ADMIN)
+  async listAll({ status }: BookingListQuery): Promise<BookingDetail[]> {
+    return repo.findAll(status);
+  }
+
   async start(user: JwtPayload, id: number): Promise<BookingDetail> {
     const booking = await this.getBooking(user, id);
     if (booking.provider.id !== user.id) {
