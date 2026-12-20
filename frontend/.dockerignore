@@ -1,0 +1,6 @@
+# Ce que Docker ne copie PAS dans l'image (COPY . .)
+node_modules
+.next
+.env*
+*.md
+tsconfig.tsbuildinfo
