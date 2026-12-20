@@ -1,4 +1,5 @@
-// Données de départ : catégories de services + comptes de test (hors production).
+// Données de départ : catégories de services + comptes de test (hors production,
+// sauf si SEED_TEST_USERS=true, par exemple pour une démo lancée avec Docker).
 // Lancer avec : npm run seed
 // Idempotent : on peut le relancer sans créer de doublons (ce qui existe déjà est ignoré)
 import "dotenv/config";
@@ -79,8 +80,8 @@ async function seedCategories() {
 
 // Insertion directe (pas par l'inscription) : c'est la seule façon de créer un ADMIN
 async function seedUsers() {
-  // Jamais de comptes au mot de passe connu sur le serveur de production
-  if (process.env.NODE_ENV === "production") {
+  // Pas de comptes au mot de passe connu en production, sauf demande explicite (démo)
+  if (process.env.NODE_ENV === "production" && process.env.SEED_TEST_USERS !== "true") {
     console.log("Comptes de test : ignorés en production.");
     return;
   }

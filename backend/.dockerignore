@@ -1,0 +1,8 @@
+# Ce que Docker ne copie PAS dans l'image (COPY . .)
+node_modules
+dist
+.env
+.env.*
+tests
+coverage
+*.md

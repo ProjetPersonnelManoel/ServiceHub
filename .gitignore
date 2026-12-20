@@ -1,0 +1,2 @@
+# Secrets de docker-compose (les .env de backend/ et frontend/ sont ignorés par leurs propres .gitignore)
+.env
