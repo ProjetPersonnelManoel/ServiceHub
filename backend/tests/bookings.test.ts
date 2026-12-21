@@ -39,6 +39,7 @@ function detail(b: Booking): BookingDetail {
     proposal: { id: p.id, price: p.price, estimatedDays: p.estimatedDays },
     client: person(r.clientId),
     provider: person(p.providerId),
+    review: null,
   };
 }
 

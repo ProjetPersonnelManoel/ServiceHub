@@ -24,6 +24,15 @@ vi.mock("../src/repositories/auth.repositories", () => ({
 }));
 
 // Le service des demandes (visibilité) n'a besoin que de findRequestById
+// Notes moyennes : Paul (1003) a déjà 2 évaluations, les autres aucune
+vi.mock("../src/repositories/reviews.repositories", () => ({
+  ReviewRepository: class {
+    async summariesForProviders(ids: number[]) {
+      return new Map(ids.map((id) => [id, id === 1003 ? { average: 4.5, count: 2 } : { average: null, count: 0 }]));
+    }
+  },
+}));
+
 vi.mock("../src/repositories/requests.repositories", () => ({
   RequestRepository: class {
     async findRequestById(id: number) {
@@ -227,7 +236,7 @@ describe("POST /api/requests/:id/proposals", () => {
 });
 
 describe("GET /api/requests/:id/proposals", () => {
-  it("l'auteur de la demande voit toutes les propositions, avec le prestataire", async () => {
+  it("l'auteur de la demande voit toutes les propositions, avec le prestataire et sa note", async () => {
     const { id } = addRequest(1001);
     await propose(paul, id);
     await propose(marc, id, { price: 95 });
@@ -236,7 +245,14 @@ describe("GET /api/requests/:id/proposals", () => {
 
     expect(res.status).toBe(200);
     expect(res.body.proposals).toHaveLength(2);
-    expect(res.body.proposals[0].provider).toEqual({ id: 1003, firstName: "Paul", lastName: "User", city: "Rimouski" });
+    expect(res.body.proposals[0].provider).toEqual({
+      id: 1003,
+      firstName: "Paul",
+      lastName: "User",
+      city: "Rimouski",
+      rating: { average: 4.5, count: 2 },
+    });
+    expect(res.body.proposals[1].provider.rating).toEqual({ average: null, count: 0 });
   });
 
   it("un prestataire ne voit que sa propre proposition, l'admin les voit toutes", async () => {

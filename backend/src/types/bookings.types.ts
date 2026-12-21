@@ -20,6 +20,8 @@ export type BookingDetail = Booking & {
   proposal: { id: number; price: number; estimatedDays: number | null };
   client: Person;
   provider: Person;
+  // Évaluation laissée par le client (null tant qu'il n'a pas noté le service)
+  review: { id: number; rating: number; comment: string | null; createdAt: Date } | null;
 };
 
 // Déduit du schéma Zod (source unique de vérité pour les entrées HTTP)
