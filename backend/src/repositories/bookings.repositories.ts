@@ -1,5 +1,5 @@
 import { db } from "../db/connection";
-import { bookings, proposals, requestEvents, requests, users } from "../db/schema";
+import { bookings, proposals, requestEvents, requests, reviews, users } from "../db/schema";
 import { alias } from "drizzle-orm/mysql-core";
 import { and, desc, eq, or, type SQL } from "drizzle-orm";
 import type { Booking, BookingDetail, BookingStatus } from "../types/bookings.types";
@@ -44,18 +44,22 @@ export class BookingRepository {
           lastName: provider.lastName,
           city: provider.city,
         },
+        // LEFT JOIN : Drizzle renvoie review = null quand il n'y a pas d'évaluation
+        review: { id: reviews.id, rating: reviews.rating, comment: reviews.comment, createdAt: reviews.createdAt },
       })
       .from(bookings)
       .innerJoin(proposals, eq(proposals.id, bookings.proposalId))
       .innerJoin(requests, eq(requests.id, proposals.requestId))
       .innerJoin(client, eq(client.id, requests.clientId))
       .innerJoin(provider, eq(provider.id, proposals.providerId))
+      .leftJoin(reviews, eq(reviews.bookingId, bookings.id))
       .where(where)
       .orderBy(desc(bookings.id));
   }
 
   private toDetail(row: Awaited<ReturnType<BookingRepository["selectDetails"]>>[number]): BookingDetail {
-    return { ...row.booking, request: row.request, proposal: row.proposal, client: row.client, provider: row.provider };
+    const { booking, ...joined } = row;
+    return { ...booking, ...joined };
   }
 
   async findDetailById(id: number): Promise<BookingDetail | null> {

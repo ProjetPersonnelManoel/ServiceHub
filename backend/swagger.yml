@@ -26,6 +26,8 @@ tags:
     description: Propositions des prestataires sur les demandes
   - name: Bookings
     description: Réservations (une proposition acceptée devient une prestation)
+  - name: Reviews
+    description: Évaluations des prestataires par les clients
   - name: Divers
     description: Santé du serveur
 
@@ -1044,6 +1046,116 @@ paths:
         "409":
           $ref: "#/components/responses/BookingConflict"
 
+  /bookings/{id}/review:
+    parameters:
+      - $ref: "#/components/parameters/BookingId"
+    post:
+      tags: [Reviews]
+      summary: Évaluer le prestataire (CLIENT de la réservation)
+      operationId: createReview
+      description: |
+        Note de 1 à 5 et commentaire facultatif, une fois le service `TERMINEE`.
+        Une seule évaluation par réservation, définitive (409 au deuxième envoi, même simultané).
+      security:
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReviewCreateRequest"
+      responses:
+        "201":
+          description: Évaluation enregistrée
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  review:
+                    $ref: "#/components/schemas/Review"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/BookingNotFound"
+        "409":
+          description: Service pas encore terminé, ou déjà évalué
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                message: Vous avez déjà évalué ce service
+
+  /providers/{id}/reviews:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: Identifiant du prestataire
+        schema:
+          type: integer
+          minimum: 1
+    get:
+      tags: [Reviews]
+      summary: Note moyenne et évaluations d'un prestataire
+      operationId: listProviderReviews
+      description: Visible par tout utilisateur connecté. Le nom de famille des clients est abrégé.
+      security:
+        - cookieAuth: []
+      responses:
+        "200":
+          description: Fiche d'évaluations du prestataire
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  provider:
+                    $ref: "#/components/schemas/PublicUser"
+                  summary:
+                    $ref: "#/components/schemas/RatingSummary"
+                  reviews:
+                    type: array
+                    items:
+                      allOf:
+                        - $ref: "#/components/schemas/Review"
+                        - type: object
+                          properties:
+                            client:
+                              type: object
+                              properties:
+                                firstName:
+                                  type: string
+                                  example: Ana
+                                lastName:
+                                  type: string
+                                  example: G.
+                            request:
+                              type: object
+                              properties:
+                                id:
+                                  type: integer
+                                title:
+                                  type: string
+                                  example: Fuite sous l'évier
+        "400":
+          $ref: "#/components/responses/InvalidId"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: Utilisateur inexistant ou qui n'est pas prestataire
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                message: Prestataire introuvable
+
 components:
   securitySchemes:
     cookieAuth:
@@ -1231,6 +1343,66 @@ components:
           $ref: "#/components/schemas/PublicUser"
         provider:
           $ref: "#/components/schemas/PublicUser"
+        review:
+          description: Évaluation laissée par le client (null tant qu'il n'a pas noté le service)
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/BookingReview"
+
+    BookingReview:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 5
+          example: 5
+        comment:
+          type: string
+          nullable: true
+          example: Rapide et soigné
+        createdAt:
+          type: string
+          format: date-time
+
+    Review:
+      allOf:
+        - $ref: "#/components/schemas/BookingReview"
+        - type: object
+          properties:
+            bookingId:
+              type: integer
+              example: 1
+
+    RatingSummary:
+      type: object
+      description: Note moyenne d'un prestataire (average null tant qu'il n'a aucune évaluation)
+      properties:
+        average:
+          type: number
+          nullable: true
+          example: 4.5
+        count:
+          type: integer
+          example: 2
+
+    ReviewCreateRequest:
+      type: object
+      required: [rating]
+      properties:
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 5
+          example: 5
+        comment:
+          type: string
+          maxLength: 1000
+          description: Facultatif (une chaîne vide est enregistrée comme null)
+          example: Rapide et soigné
 
     PublicUser:
       type: object
@@ -1309,6 +1481,8 @@ components:
                 city:
                   type: string
                   example: Rimouski
+                rating:
+                  $ref: "#/components/schemas/RatingSummary"
 
     ProposalWithRequest:
       allOf:

@@ -1,3 +1,4 @@
+import type { RatingSummary } from "./reviews.types";
 import type { proposals } from "../db/schema";
 import type { RequestStatus } from "./requests.types";
 
@@ -8,6 +9,11 @@ export type ProposalStatus = Proposal["status"];
 // Proposition + infos publiques du prestataire (liste vue par le client)
 export type ProposalWithProvider = Proposal & {
   provider: { id: number; firstName: string; lastName: string; city: string };
+};
+
+// Ce que l'API renvoie : le prestataire avec sa note moyenne, pour aider le client à choisir
+export type ProposalWithRatedProvider = Proposal & {
+  provider: ProposalWithProvider["provider"] & { rating: RatingSummary };
 };
 
 // Proposition + infos de la demande ("mes propositions" du prestataire)

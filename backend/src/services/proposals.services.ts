@@ -1,4 +1,5 @@
 import { ProposalRepository } from "../repositories/proposals.repositories";
+import { ReviewRepository } from "../repositories/reviews.repositories";
 import { RequestRepository } from "../repositories/requests.repositories";
 import { RequestService } from "./requests.services";
 import { AppError } from "../utils/AppError";
@@ -7,11 +8,12 @@ import type { ServiceRequest } from "../types/requests.types";
 import type {
   Proposal,
   ProposalCreateRequest,
-  ProposalWithProvider,
+  ProposalWithRatedProvider,
   ProposalWithRequest,
 } from "../types/proposals.types";
 
 const repo = new ProposalRepository();
+const reviewRepo = new ReviewRepository();
 const requestRepo = new RequestRepository();
 const requestService = new RequestService();
 
@@ -48,10 +50,17 @@ export class ProposalService {
 
   // Auteur de la demande et admin : toutes les propositions. Prestataire : seulement la sienne.
   // La visibilité de la demande elle-même est vérifiée par le service des demandes (404 sinon)
-  async listForRequest(user: JwtPayload, requestId: number): Promise<ProposalWithProvider[]> {
+  async listForRequest(user: JwtPayload, requestId: number): Promise<ProposalWithRatedProvider[]> {
     const request = await requestService.getRequest(user, requestId);
     const seesAll = request.clientId === user.id || user.role === "ADMIN";
-    return repo.findByRequest(requestId, seesAll ? undefined : user.id);
+    const proposals = await repo.findByRequest(requestId, seesAll ? undefined : user.id);
+
+    // Note moyenne de chaque prestataire, pour aider le client à choisir (une seule requête)
+    const ratings = await reviewRepo.summariesForProviders([...new Set(proposals.map((p) => p.providerId))]);
+    return proposals.map((p) => ({
+      ...p,
+      provider: { ...p.provider, rating: ratings.get(p.providerId) ?? { average: null, count: 0 } },
+    }));
   }
 
   async listMine(user: JwtPayload): Promise<ProposalWithRequest[]> {
