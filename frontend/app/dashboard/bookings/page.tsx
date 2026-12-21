@@ -12,6 +12,7 @@ import {
 } from "@/lib/requestFormat";
 import type { Booking, BookingStatus, Role } from "@/lib/types";
 import { BookingStatusBadge } from "@/components/BookingStatusBadge";
+import { Stars } from "@/components/Stars";
 
 export const metadata: Metadata = { title: "Réservations" };
 
@@ -50,7 +51,17 @@ export default async function MyBookingsPage({ searchParams }: PageProps<"/dashb
   return (
     <>
       <h1 className="text-2xl font-semibold tracking-tight">{intro.title}</h1>
-      <p className="mt-1 mb-6 text-sm text-zinc-600 dark:text-brand-100/70">{intro.text}</p>
+      <p className="mt-1 mb-6 text-sm text-zinc-600 dark:text-brand-100/70">
+        {intro.text}
+        {viewer === "PRESTATAIRE" && (
+          <>
+            {" "}
+            <Link href={`/dashboard/providers/${user.id}`} className="font-medium underline underline-offset-2">
+              Voir mes évaluations
+            </Link>
+          </>
+        )}
+      </p>
 
       <StatusFilter current={status} />
 
@@ -119,7 +130,20 @@ function BookingCard({ booking, viewer }: { booking: Booking; viewer: Role }) {
       >
         <div className="flex items-start justify-between gap-3">
           <h2 className="font-medium">{booking.request.title}</h2>
-          <BookingStatusBadge status={booking.status} />
+          <div className="flex shrink-0 items-center gap-2">
+            {/* Service terminé : la note donnée, ou un rappel au client qu'il peut évaluer */}
+            {booking.review ? (
+              <Stars rating={booking.review.rating} size="text-sm" />
+            ) : (
+              booking.status === "TERMINEE" &&
+              viewer === "CLIENT" && (
+                <span className="rounded-full bg-accent-50 px-2 py-0.5 text-xs font-medium text-accent-700 dark:bg-accent-700/20 dark:text-accent-300">
+                  À évaluer
+                </span>
+              )
+            )}
+            <BookingStatusBadge status={booking.status} />
+          </div>
         </div>
         <p className="mt-1 flex flex-wrap gap-x-3 text-sm text-zinc-600 dark:text-brand-100/70">
           <span className="font-semibold text-accent-700 dark:text-accent-300">

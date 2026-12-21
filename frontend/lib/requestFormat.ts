@@ -70,3 +70,12 @@ export const BOOKING_STATUS_LABELS: Record<BookingStatus, string> = {
 };
 
 export const BOOKING_STATUSES = Object.keys(BOOKING_STATUS_LABELS) as BookingStatus[];
+
+// 4.5 → "4,5"
+export function formatRating(average: number): string {
+  return average.toLocaleString("fr-CA", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+}
+
+export function formatReviewCount(count: number): string {
+  return count === 1 ? "1 avis" : `${count} avis`;
+}
