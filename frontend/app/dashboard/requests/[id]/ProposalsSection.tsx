@@ -1,6 +1,8 @@
 import { formatDateTime, formatDays, formatPrice } from "@/lib/requestFormat";
 import type { ProposalWithProvider, ServiceRequest, User } from "@/lib/types";
+import Link from "next/link";
 import { ProposalStatusBadge } from "@/components/ProposalStatusBadge";
+import { RatingSummaryBadge } from "@/components/RatingSummaryBadge";
 import { ProposalActionButton } from "./ProposalActionButton";
 import { ProposalForm } from "./ProposalForm";
 
@@ -119,10 +121,14 @@ function ProposalSummary({
           <p className="flex flex-wrap gap-x-3 text-sm text-zinc-600 dark:text-brand-100/70">
             {showProvider && (
               <>
-                <span className="font-medium text-zinc-900 dark:text-brand-50">
+                <Link
+                  href={`/dashboard/providers/${proposal.provider.id}`}
+                  className="font-medium text-zinc-900 underline-offset-2 hover:underline dark:text-brand-50"
+                >
                   {proposal.provider.firstName} {proposal.provider.lastName.charAt(0)}.
-                </span>
+                </Link>
                 <span>{proposal.provider.city}</span>
+                <RatingSummaryBadge rating={proposal.provider.rating} />
               </>
             )}
             <span>{formatDays(proposal.estimatedDays)}</span>

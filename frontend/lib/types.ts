@@ -88,7 +88,8 @@ export interface Proposal {
 
 // Vue du client : avec les infos publiques du prestataire
 export interface ProposalWithProvider extends Proposal {
-  provider: { id: number; firstName: string; lastName: string; city: string };
+  // rating : note moyenne du prestataire, pour aider le client à choisir
+  provider: { id: number; firstName: string; lastName: string; city: string; rating: RatingSummary };
 }
 
 // "Mes propositions" du prestataire : avec la demande concernée
@@ -124,4 +125,31 @@ export interface Booking {
   proposal: { id: number; price: number; estimatedDays: number | null };
   client: PublicUser;
   provider: PublicUser;
+  // Évaluation laissée par le client (null tant qu'il n'a pas noté le service)
+  review: BookingReview | null;
+}
+
+// ----- Évaluations -----
+// Note moyenne d'un prestataire (average : null tant qu'il n'a aucune évaluation)
+export interface RatingSummary {
+  average: number | null;
+  count: number;
+}
+
+export interface BookingReview {
+  id: number;
+  rating: number; // 1 à 5
+  comment: string | null;
+  createdAt: string;
+}
+
+// Fiche d'un prestataire : sa note moyenne et les évaluations reçues
+export interface ProviderReviews {
+  provider: PublicUser;
+  summary: RatingSummary;
+  reviews: (BookingReview & {
+    bookingId: number;
+    client: { firstName: string; lastName: string }; // nom de famille abrégé ("G.")
+    request: { id: number; title: string };
+  })[];
 }
