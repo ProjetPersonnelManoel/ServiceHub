@@ -153,3 +153,25 @@ export interface ProviderReviews {
     request: { id: number; title: string };
   })[];
 }
+
+// ----- Profil -----
+// Catégorie maîtrisée par un prestataire, avec le nom de sa catégorie parente
+export interface ProviderCategory {
+  id: number;
+  name: string;
+  parentId: number | null;
+  parentName: string | null;
+}
+
+// Fiche publique d'un prestataire (GET /api/providers/:id). Champs à null tant qu'elle n'est pas remplie
+export interface ProviderPublicProfile {
+  provider: PublicUser & { memberSince: string };
+  profile: {
+    bio: string | null;
+    experienceYears: number | null;
+    availability: string | null;
+    hourlyRate: number | null;
+    categories: ProviderCategory[];
+  };
+  rating: RatingSummary;
+}

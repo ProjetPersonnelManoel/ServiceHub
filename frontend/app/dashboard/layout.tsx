@@ -11,7 +11,7 @@ const NAV_LINKS: { href: string; label: string; roles?: Role[] }[] = [
   { href: "/dashboard/bookings", label: "Mes réservations", roles: ["CLIENT", "PRESTATAIRE"] },
   { href: "/dashboard/bookings", label: "Réservations", roles: ["ADMIN"] },
   { href: "/dashboard/categories", label: "Catégories" },
-  { href: "/dashboard/password", label: "Mot de passe" },
+  { href: "/dashboard/profile", label: "Mon profil" }, // contient le lien "Changer mon mot de passe"
 ];
 
 // En-tête commun à toutes les pages de l'espace connecté (/dashboard/...)

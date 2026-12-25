@@ -22,7 +22,7 @@ export function FormField({ label, name, id = name, errors, ...props }: FormFiel
         name={name}
         aria-invalid={hasError}
         aria-describedby={hasError ? errorId : undefined}
-        className="h-11 rounded-lg border border-brand-200 bg-white px-3 text-sm outline-none transition focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20 aria-invalid:border-red-500 dark:border-brand-700/60 dark:bg-brand-950/60 dark:focus:border-brand-400 dark:focus:ring-brand-400/20"
+        className="h-11 rounded-lg border border-brand-200 bg-white px-3 text-sm outline-none transition focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20 aria-invalid:border-red-500 disabled:cursor-not-allowed disabled:bg-zinc-50 disabled:text-zinc-500 dark:border-brand-700/60 dark:disabled:bg-brand-950/30 dark:bg-brand-950/60 dark:focus:border-brand-400 dark:focus:ring-brand-400/20"
         {...props}
       />
       {hasError && (
