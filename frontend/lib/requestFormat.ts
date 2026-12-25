@@ -79,3 +79,18 @@ export function formatRating(average: number): string {
 export function formatReviewCount(count: number): string {
   return count === 1 ? "1 avis" : `${count} avis`;
 }
+
+// "novembre 2026"
+export function formatMonth(iso: string): string {
+  return new Date(iso).toLocaleDateString("fr-CA", { month: "long", year: "numeric" });
+}
+
+// 65.5 → "65,50 $/h"
+export function formatHourlyRate(rate: number): string {
+  return `${formatPrice(rate)}/h`;
+}
+
+export function formatExperience(years: number): string {
+  if (years === 0) return "Moins d'un an";
+  return years === 1 ? "1 an" : `${years} ans`;
+}

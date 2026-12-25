@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/session";
 import { ChangePasswordForm } from "./ChangePasswordForm";
@@ -12,7 +13,10 @@ export default async function PasswordPage() {
 
   return (
     <div className="max-w-md">
-      <h1 className="text-2xl font-semibold tracking-tight">Changer mon mot de passe</h1>
+      <Link href="/dashboard/profile" className="text-sm text-zinc-600 hover:underline dark:text-brand-100/70">
+        ← Mon profil
+      </Link>
+      <h1 className="mt-2 text-2xl font-semibold tracking-tight">Changer mon mot de passe</h1>
       <p className="mt-1 mb-6 text-sm text-zinc-600 dark:text-brand-100/70">
         Vous resterez connecté après la modification.
       </p>

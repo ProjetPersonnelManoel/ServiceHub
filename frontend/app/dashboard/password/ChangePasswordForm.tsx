@@ -6,6 +6,7 @@ import { ApiError, apiFetch } from "@/lib/api";
 import type { FormState } from "@/lib/types";
 import { FormField } from "@/components/FormField";
 import { FormMessage } from "@/components/FormMessage";
+import { FormSuccess } from "@/components/FormSuccess";
 import { SubmitButton } from "@/components/SubmitButton";
 
 export function ChangePasswordForm() {
@@ -48,14 +49,7 @@ export function ChangePasswordForm() {
   return (
     <form action={formAction} className="flex flex-col gap-4" noValidate>
       <FormMessage message={state.errors ? undefined : state.message} />
-      {state.success && (
-        <p
-          role="status"
-          className="rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-700 dark:border-green-900 dark:bg-green-950 dark:text-green-300"
-        >
-          {state.success}
-        </p>
-      )}
+      <FormSuccess message={state.success} />
 
       <FormField
         label="Mot de passe actuel"
