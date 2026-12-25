@@ -35,6 +35,10 @@ export class AuthController {
     res.status(204).end();
   };
 
+  updateMe = async (req: Request, res: Response) => {
+    res.json({ user: await service.updateMe(req.user!.id, req.body) });
+  };
+
   changePassword = async (req: Request, res: Response) => {
     await service.changePassword(req.user!.id, req.body);
     res.status(204).end();

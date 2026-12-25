@@ -16,6 +16,7 @@ export type {
   ChangePasswordRequest,
   LoginRequest,
   RegisterRequest,
+  UpdateMeRequest,
 } from "../validation/auth.validation";
 
 export interface JwtPayload {
