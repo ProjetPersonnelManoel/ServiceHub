@@ -4,6 +4,7 @@ import { generateToken } from "../utils/jwt";
 import { AppError } from "../utils/AppError";
 import type {
   ChangePasswordRequest,
+  UpdateMeRequest,
   LoginRequest,
   RegisterRequest,
   User,
@@ -50,5 +51,13 @@ export class AuthService {
       userId,
       await bcrypt.hash(newPassword, SALT_ROUNDS),
     );
+  }
+
+  // Modifier son prénom, son nom ou sa ville. Renvoie l'utilisateur à jour (sans le mot de passe)
+  async updateMe(userId: number, data: UpdateMeRequest) {
+    await repo.updateUser(userId, data);
+    const user = await repo.findUserById(userId);
+    if (!user) throw new AppError(404, "Utilisateur introuvable");
+    return toPublicUser(user);
   }
 }

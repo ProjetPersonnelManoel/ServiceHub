@@ -39,7 +39,20 @@ export const changePasswordSchema = z
     path: ["newPassword"],
   });
 
+// PATCH /api/auth/me : on n'envoie que ce qui change (l'email et le rôle ne se modifient pas ici)
+export const updateMeSchema = z
+  .object({
+    firstName: z.string("Prénom invalide").trim().min(1, "Prénom requis").max(100).optional(),
+    lastName: z.string("Nom invalide").trim().min(1, "Nom requis").max(100).optional(),
+    city: z.string("Ville invalide").trim().min(1, "Ville requise").max(100).optional(),
+  })
+  .refine((d) => Object.values(d).some((v) => v !== undefined), {
+    message: "Aucune modification fournie",
+    path: ["firstName"],
+  });
+
 // Les types sont déduits des schémas : plus besoin de les écrire à la main
 export type RegisterRequest = z.infer<typeof registerSchema>;
 export type LoginRequest = z.infer<typeof loginSchema>;
 export type ChangePasswordRequest = z.infer<typeof changePasswordSchema>;
+export type UpdateMeRequest = z.infer<typeof updateMeSchema>;

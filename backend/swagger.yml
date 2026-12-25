@@ -28,6 +28,8 @@ tags:
     description: Réservations (une proposition acceptée devient une prestation)
   - name: Reviews
     description: Évaluations des prestataires par les clients
+  - name: Providers
+    description: Fiche publique des prestataires
   - name: Divers
     description: Santé du serveur
 
@@ -166,6 +168,45 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+    patch:
+      tags: [Auth]
+      summary: Modifier son prénom, son nom ou sa ville
+      operationId: updateMe
+      description: |
+        Seuls les champs envoyés sont modifiés. L'email et le rôle ne peuvent pas être changés
+        par cette route (ils sont ignorés s'ils sont envoyés).
+      security:
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                firstName:
+                  type: string
+                  maxLength: 100
+                  example: Ana
+                lastName:
+                  type: string
+                  maxLength: 100
+                  example: Gagnon
+                city:
+                  type: string
+                  maxLength: 100
+                  example: Rivière-du-Loup
+      responses:
+        "200":
+          description: Utilisateur à jour
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserResponse"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
 
   /auth/password:
     patch:
@@ -1091,6 +1132,72 @@ paths:
               example:
                 message: Vous avez déjà évalué ce service
 
+  /providers/me/profile:
+    put:
+      tags: [Providers]
+      summary: Remplir ou modifier sa fiche (PRESTATAIRE)
+      operationId: saveMyProviderProfile
+      description: |
+        Remplace toute la fiche : un champ absent ou vide est effacé, et la liste des catégories
+        remplace l'ancienne (transaction). Seules les sous-catégories sont acceptées.
+      security:
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProviderProfileRequest"
+      responses:
+        "200":
+          description: Fiche à jour
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProviderPublicProfile"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /providers/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: Identifiant du prestataire
+        schema:
+          type: integer
+          minimum: 1
+    get:
+      tags: [Providers]
+      summary: Fiche publique d'un prestataire
+      operationId: getProvider
+      description: Visible par tout utilisateur connecté. Champs à null tant que la fiche n'est pas remplie.
+      security:
+        - cookieAuth: []
+      responses:
+        "200":
+          description: Fiche du prestataire
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProviderPublicProfile"
+        "400":
+          $ref: "#/components/responses/InvalidId"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: Utilisateur inexistant ou qui n'est pas prestataire
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                message: Prestataire introuvable
+
   /providers/{id}/reviews:
     parameters:
       - name: id
@@ -1403,6 +1510,94 @@ components:
           maxLength: 1000
           description: Facultatif (une chaîne vide est enregistrée comme null)
           example: Rapide et soigné
+
+    ProviderProfileRequest:
+      type: object
+      properties:
+        bio:
+          type: string
+          nullable: true
+          maxLength: 2000
+          example: Plombier depuis 12 ans, travail propre et rapide.
+        experienceYears:
+          type: integer
+          nullable: true
+          minimum: 0
+          maximum: 60
+          example: 12
+        availability:
+          type: string
+          nullable: true
+          maxLength: 255
+          example: Soirs et fins de semaine
+        hourlyRate:
+          type: number
+          nullable: true
+          example: 65.5
+        categoryIds:
+          type: array
+          maxItems: 20
+          items:
+            type: integer
+          example: [2, 3]
+
+    ProviderPublicProfile:
+      type: object
+      properties:
+        provider:
+          type: object
+          properties:
+            id:
+              type: integer
+              example: 9
+            firstName:
+              type: string
+              example: Paul
+            lastName:
+              type: string
+              example: Tremblay
+            city:
+              type: string
+              example: Rimouski
+            memberSince:
+              type: string
+              format: date-time
+        profile:
+          type: object
+          properties:
+            bio:
+              type: string
+              nullable: true
+            experienceYears:
+              type: integer
+              nullable: true
+            availability:
+              type: string
+              nullable: true
+            hourlyRate:
+              type: number
+              nullable: true
+            categories:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                    example: 2
+                  name:
+                    type: string
+                    example: Plomberie
+                  parentId:
+                    type: integer
+                    nullable: true
+                    example: 1
+                  parentName:
+                    type: string
+                    nullable: true
+                    example: Maison
+        rating:
+          $ref: "#/components/schemas/RatingSummary"
 
     PublicUser:
       type: object

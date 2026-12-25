@@ -10,6 +10,7 @@ import {
   changePasswordSchema,
   loginSchema,
   registerSchema,
+  updateMeSchema,
 } from "../validation/auth.validation";
 
 export const authRouter = (): Router => {
@@ -30,6 +31,7 @@ export const authRouter = (): Router => {
   );
   router.post("/logout", authController.logout);
   router.get("/me", authenticate, authController.me);
+  router.patch("/me", authenticate, validate(updateMeSchema), authController.updateMe);
   router.patch(
     "/password",
     sensitiveLimiter,

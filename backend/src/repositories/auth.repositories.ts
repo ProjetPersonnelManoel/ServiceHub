@@ -33,4 +33,9 @@ export class AuthRepository {
       .set({ password: hashedPassword })
       .where(eq(users.id, id));
   }
+
+  // Prénom, nom, ville (seulement les champs fournis)
+  async updateUser(id: number, data: Partial<Pick<User, "firstName" | "lastName" | "city">>): Promise<void> {
+    await db.update(users).set(data).where(eq(users.id, id));
+  }
 }
