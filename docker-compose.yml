@@ -3,11 +3,14 @@
 # Arrêter :  docker compose down        (les données restent dans le volume db-data)
 # Tout effacer, données comprises : docker compose down -v
 # Les mots de passe viennent du fichier .env à côté de ce fichier (voir .env.example)
+# Sur un serveur : ajouter docker-compose.prod.yml (HTTPS avec Caddy), voir ce fichier
+#
+# Les ports sont liés à 127.0.0.1 : accessibles depuis cette machine seulement, jamais depuis
+# Internet (sur un serveur, Docker contournerait sinon le pare-feu ufw)
 
 services:
   db:
     image: mariadb:11.4
-    restart: unless-stopped
     environment:
       MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Définir DB_ROOT_PASSWORD dans .env}
       # Créés automatiquement au tout premier démarrage (volume vide)
@@ -17,7 +20,7 @@ services:
     volumes:
       - db-data:/var/lib/mysql # les données survivent à l'arrêt du conteneur
     ports:
-      - "3307:3306" # pour HeidiSQL ou le client mariadb depuis Windows (3307 : ton MariaDB local garde 3306)
+      - "127.0.0.1:3307:3306" # pour HeidiSQL ou le client mariadb (3307 : ton MariaDB local garde 3306)
     healthcheck:
       # Script fourni par l'image : "prête" seulement quand la base accepte les connexions
       test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
@@ -27,7 +30,6 @@ services:
 
   backend:
     build: ./backend
-    restart: unless-stopped
     depends_on:
       db:
         condition: service_healthy # attend que MariaDB soit prête avant de lancer les migrations
@@ -40,22 +42,24 @@ services:
       JWT_SECRET: ${JWT_SECRET:?Définir JWT_SECRET dans .env}
       JWT_EXPIRES_IN: 1h
       CORS_ORIGIN: http://localhost:3000
-      SEED_TEST_USERS: "true" # démo : crée ana@, paul@, admin@… (mot de passe motdepasse123)
+      SEED_TEST_USERS: "true" # démo : crée ana@, bob@, paul@, marc@ (mot de passe motdepasse123)
+      # Administrateur créé seulement si les deux sont définis dans .env (jamais de mot de passe connu)
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
     ports:
-      - "3001:3001" # facultatif : le frontend passe par le réseau Docker. Utile pour tester avec curl
+      - "127.0.0.1:3001:3001" # facultatif : le frontend passe par le réseau Docker. Utile pour tester avec curl
 
   frontend:
     build:
       context: ./frontend
       args:
         BACKEND_URL: http://backend:3001 # utilisé au build (rewrites /api/*)
-    restart: unless-stopped
     depends_on:
       - backend
     environment:
       BACKEND_URL: http://backend:3001 # utilisé au lancement (pages rendues côté serveur)
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
 
 volumes:
   db-data:

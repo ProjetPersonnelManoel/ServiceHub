@@ -43,7 +43,7 @@ Un client publie une demande, les prestataires envoient leurs propositions, le c
 | Base de données | MariaDB (compatible MySQL), migrations Drizzle |
 | Sécurité | JWT en cookie httpOnly, bcrypt, Helmet, CORS, limitation des tentatives de connexion |
 | Qualité | Vitest + Supertest (124 tests), documentation OpenAPI / Swagger, ESLint |
-| Déploiement | Docker, Docker Compose |
+| Déploiement | Docker, Docker Compose, Caddy (HTTPS) |
 
 ## Démarrage rapide avec Docker
 
@@ -64,7 +64,10 @@ Ouvrir **http://localhost:3000**. Au démarrage, le backend applique les migrati
 | `bob@servicehub.com` | Client | `motdepasse123` |
 | `paul@servicehub.com` | Prestataire | `motdepasse123` |
 | `marc@servicehub.com` | Prestataire | `motdepasse123` |
-| `admin@servicehub.com` | Administrateur | `motdepasse123` |
+
+Aucun compte administrateur n'a de mot de passe connu : pour en créer un, renseigner `ADMIN_EMAIL` et `ADMIN_PASSWORD` (12 caractères minimum) dans `.env`. En développement local (`npm run seed`), `admin@servicehub.com` / `motdepasse123` est créé.
+
+**Sur un serveur**, ajouter `DOMAIN` dans `.env` puis lancer `docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build` : Caddy obtient le certificat HTTPS et c'est le seul service exposé sur Internet.
 
 `docker compose down` arrête tout (les données sont gardées), `docker compose down -v` efface aussi la base.
 
@@ -150,6 +153,19 @@ frontend/
 - **Une seule source de vérité pour les entrées.** Les schémas Zod valident les requêtes et produisent les types TypeScript utilisés par le reste du code.
 - **Agrégats en une requête.** La note moyenne de chaque prestataire est calculée en un seul `GROUP BY`, pas une requête par proposition.
 - **Dates en UTC.** La session MariaDB est forcée en UTC pour que les dates écrites par la base et par Node concordent, quel que soit le fuseau du serveur.
+
+## Sécurité
+
+L'application a été testée contre les attaques courantes (accès aux données d'un autre utilisateur, élévation de privilèges, jetons forgés, injection SQL, XSS, CSRF, clickjacking, redirection ouverte, force brute).
+
+- Session dans un cookie `HttpOnly`, `Secure`, `SameSite=Lax` ; JWT signé en HS256 uniquement
+- Limitation des tentatives de connexion par visiteur, derrière Caddy qui fournit sa vraie adresse
+- Validation stricte de toutes les entrées (Zod), requêtes SQL paramétrées (Drizzle)
+- En-têtes de sécurité (Helmet côté API, `X-Frame-Options`, CSP `frame-ancestors`, HSTS côté pages)
+- En production, seuls les ports 80 et 443 (Caddy) sont ouverts ; la base et l'API restent sur le réseau Docker
+- Même temps de réponse au login qu'un email existe ou non
+
+Limite connue : un jeton reste valide jusqu'à son expiration (1 h), même après une déconnexion ou un changement de mot de passe.
 
 ## Feuille de route
 

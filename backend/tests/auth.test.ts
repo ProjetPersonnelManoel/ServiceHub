@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import request from "supertest";
+import jwt from "jsonwebtoken";
 import type { User } from "../src/types/auth.types";
 
 // Base de données en mémoire : remplace le repository MySQL pour ne pas dépendre de la vraie base
@@ -207,6 +208,21 @@ describe("GET /api/auth/me", () => {
     const res = await request(app)
       .get("/api/auth/me")
       .set("Cookie", ["token=token.bidon.invalide"]);
+    expect(res.status).toBe(401);
+  });
+
+  it("refuse un jeton signé avec le bon secret mais un autre algorithme (401)", async () => {
+    await registerAndGetCookie();
+    const token = jwt.sign({ id: store.users[0].id, role: "ADMIN" }, process.env.JWT_SECRET!, { algorithm: "HS512" });
+    const res = await request(app).get("/api/auth/me").set("Cookie", [`token=${token}`]);
+    expect(res.status).toBe(401);
+  });
+
+  it("refuse un jeton non signé alg=none (401)", async () => {
+    await registerAndGetCookie();
+    const b64 = (o: object) => Buffer.from(JSON.stringify(o)).toString("base64url");
+    const token = `${b64({ alg: "none", typ: "JWT" })}.${b64({ id: store.users[0].id, role: "ADMIN" })}.`;
+    const res = await request(app).get("/api/auth/me").set("Cookie", [`token=${token}`]);
     expect(res.status).toBe(401);
   });
 

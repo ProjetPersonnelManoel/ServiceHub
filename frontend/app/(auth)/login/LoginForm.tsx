@@ -9,9 +9,18 @@ import { FormMessage } from "@/components/FormMessage";
 import { SubmitButton } from "@/components/SubmitButton";
 
 // N'accepte que les chemins internes (évite une redirection ouverte via ?from=https://...)
+// N'accepte qu'une page de ce site. On laisse le navigateur analyser l'adresse (new URL) au lieu
+// de tester des préfixes : il supprime tabulations et retours à la ligne, et "/\t/evil.com"
+// deviendrait "//evil.com", c'est-à-dire un autre site
 function safeRedirect(from?: string) {
-  const isInternal = from?.startsWith("/") && !from.startsWith("//") && !from.startsWith("/\\");
-  return isInternal ? from! : "/dashboard";
+  if (!from) return "/dashboard";
+  try {
+    const url = new URL(from, window.location.origin);
+    if (url.origin !== window.location.origin) return "/dashboard";
+    return `${url.pathname}${url.search}${url.hash}`;
+  } catch {
+    return "/dashboard";
+  }
 }
 
 export function LoginForm({ from }: { from?: string }) {
