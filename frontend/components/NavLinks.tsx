@@ -9,7 +9,9 @@ export function NavLinks({ links }: { links: { href: string; label: string }[] }
   const pathname = usePathname();
 
   return (
-    <nav className="order-last -mx-1 flex w-full items-center gap-1 overflow-x-auto text-sm whitespace-nowrap sm:order-none sm:mx-0 sm:w-auto sm:flex-1">
+    // Mobile : les liens passent à la ligne au lieu d'être coupés au bord de l'écran.
+    // À partir de lg (1024 px), tout tient sur une seule ligne dans l'en-tête
+    <nav className="order-last -mx-1 flex w-full flex-wrap items-center gap-1 text-sm lg:order-none lg:mx-0 lg:w-auto lg:flex-1 lg:flex-nowrap lg:whitespace-nowrap">
       {links.map((link) => {
         const active = pathname === link.href || pathname.startsWith(`${link.href}/`);
         return (
