@@ -1,0 +1,14 @@
+# Caddy : HTTPS automatique (certificat Let's Encrypt obtenu et renouvelé tout seul)
+# DOMAIN vient du .env, par exemple servicehub.mondomaine.dev
+
+{$DOMAIN} {
+	encode zstd gzip
+
+	reverse_proxy frontend:3000
+
+	# Journal des accès, utile pour repérer des attaques
+	log {
+		output stdout
+		format console
+	}
+}

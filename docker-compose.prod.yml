@@ -1,0 +1,41 @@
+# Production : s'ajoute à docker-compose.yml. Caddy est le SEUL service accessible depuis Internet.
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+#
+#   Internet ──443──► Caddy (HTTPS automatique) ──► frontend:3000 ──/api/*──► backend:3001 ──► db
+#
+# Variables à ajouter dans .env : DOMAIN, et ADMIN_EMAIL / ADMIN_PASSWORD pour le compte administrateur
+
+services:
+  db:
+    restart: unless-stopped
+
+  backend:
+    restart: unless-stopped
+    environment:
+      CORS_ORIGIN: https://${DOMAIN:?Définir DOMAIN dans .env}
+      # Caddy remplace X-Forwarded-For par la vraie adresse du visiteur, et Next.js le transmet tel quel :
+      # le backend peut donc s'y fier pour limiter les tentatives de connexion par visiteur
+      TRUST_PROXY: "1"
+
+  frontend:
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      - frontend
+    ports:
+      - "80:80" # redirige vers HTTPS, et sert à obtenir le certificat Let's Encrypt
+      - "443:443"
+      - "443:443/udp" # HTTP/3
+    environment:
+      DOMAIN: ${DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data # certificats : à garder, sinon Let's Encrypt est redemandé à chaque démarrage
+      - caddy-config:/config
+
+volumes:
+  caddy-data:
+  caddy-config:

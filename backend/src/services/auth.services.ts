@@ -13,6 +13,10 @@ import type {
 const repo = new AuthRepository();
 const SALT_ROUNDS = 10;
 
+// Hash factice comparé quand l'email n'existe pas : la réponse prend alors le même temps
+// que pour un vrai compte, et on ne peut plus deviner qui est inscrit en chronométrant le login
+const DUMMY_HASH = bcrypt.hashSync("mot-de-passe-factice", SALT_ROUNDS);
+
 // Ne jamais renvoyer le hash au client
 export const toPublicUser = ({ password, ...rest }: User) => rest;
 
@@ -29,8 +33,9 @@ export class AuthService {
 
   async login({ email, password }: LoginRequest) {
     const user = await repo.findUserByEmail(email);
-    // Même message dans les deux cas pour ne pas révéler si l'email existe
-    if (!user || !(await bcrypt.compare(password, user.password))) {
+    // Même message ET même durée dans les deux cas pour ne pas révéler si l'email existe
+    const valid = await bcrypt.compare(password, user?.password ?? DUMMY_HASH);
+    if (!user || !valid) {
       throw new AppError(401, "Identifiants invalides");
     }
     if (!user.isActive) throw new AppError(403, "Compte désactivé");

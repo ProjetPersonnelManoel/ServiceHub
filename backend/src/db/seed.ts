@@ -1,5 +1,7 @@
-// Données de départ : catégories de services + comptes de test (hors production,
-// sauf si SEED_TEST_USERS=true, par exemple pour une démo lancée avec Docker).
+// Données de départ : catégories de services, comptes de démonstration et compte administrateur.
+//   - Comptes de démo (clients, prestataires) : hors production, ou si SEED_TEST_USERS=true (démo Docker)
+//   - Administrateur : admin@servicehub.com / motdepasse123 en développement seulement.
+//     En production, il n'est créé que si ADMIN_EMAIL et ADMIN_PASSWORD sont définis (jamais de mot de passe connu)
 // Lancer avec : npm run seed
 // Idempotent : on peut le relancer sans créer de doublons (ce qui existe déjà est ignoré)
 import "dotenv/config";
@@ -39,10 +41,9 @@ const CATEGORIES: Record<string, string[]> = {
   Automobile: ["Mécanique", "Lavage de voiture"],
 };
 
-// Comptes de test : tous avec le même mot de passe, pour se connecter vite pendant le développement
+// Comptes de démo : tous avec le même mot de passe, pour se connecter vite. Aucun n'est administrateur
 const TEST_PASSWORD = "motdepasse123";
 const TEST_USERS: Omit<typeof users.$inferInsert, "password">[] = [
-  { email: "admin@servicehub.com", role: "ADMIN", firstName: "Admin", lastName: "ServiceHub", city: "Rivière-du-Loup" },
   { email: "ana@servicehub.com", role: "CLIENT", firstName: "Ana", lastName: "Gagnon", city: "Rivière-du-Loup" },
   { email: "bob@servicehub.com", role: "CLIENT", firstName: "Bob", lastName: "Côté", city: "Rimouski" },
   { email: "paul@servicehub.com", role: "PRESTATAIRE", firstName: "Paul", lastName: "Tremblay", city: "Rivière-du-Loup" },
@@ -78,10 +79,11 @@ async function seedCategories() {
   console.log(`Catégories : ${created} créée(s), ${skipped} déjà présente(s).`);
 }
 
-// Insertion directe (pas par l'inscription) : c'est la seule façon de créer un ADMIN
+const isProduction = process.env.NODE_ENV === "production";
+
 async function seedUsers() {
   // Pas de comptes au mot de passe connu en production, sauf demande explicite (démo)
-  if (process.env.NODE_ENV === "production" && process.env.SEED_TEST_USERS !== "true") {
+  if (isProduction && process.env.SEED_TEST_USERS !== "true") {
     console.log("Comptes de test : ignorés en production.");
     return;
   }
@@ -99,9 +101,37 @@ async function seedUsers() {
   );
 }
 
+// Insertion directe (pas par l'inscription) : c'est la seule façon de créer un ADMIN
+async function seedAdmin() {
+  const email = process.env.ADMIN_EMAIL?.trim().toLowerCase() || (isProduction ? undefined : "admin@servicehub.com");
+  const password = process.env.ADMIN_PASSWORD || (isProduction ? undefined : TEST_PASSWORD);
+
+  if (!email || !password) {
+    console.log("Administrateur : non créé (définir ADMIN_EMAIL et ADMIN_PASSWORD).");
+    return;
+  }
+  if (isProduction && password.length < 12) {
+    throw new Error("ADMIN_PASSWORD doit contenir au moins 12 caractères en production");
+  }
+  if (await authRepo.findUserByEmail(email)) {
+    console.log(`Administrateur : ${email} existe déjà.`);
+    return;
+  }
+  await db.insert(users).values({
+    email,
+    role: "ADMIN",
+    firstName: "Admin",
+    lastName: "ServiceHub",
+    city: "Rivière-du-Loup",
+    password: await bcrypt.hash(password, 10),
+  });
+  console.log(`Administrateur : ${email} créé.`);
+}
+
 async function seed() {
   await seedCategories();
   await seedUsers();
+  await seedAdmin();
 }
 
 seed()
