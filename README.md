@@ -1,5 +1,7 @@
 # ServiceHub
 
+[![CI / CD](https://github.com/ProjetPersonnelManoel/ServiceHub/actions/workflows/ci.yml/badge.svg)](https://github.com/ProjetPersonnelManoel/ServiceHub/actions/workflows/ci.yml)
+
 Plateforme de mise en relation entre des personnes qui ont besoin d'un service (plomberie, électricité, informatique…) et des prestataires capables de le réaliser.
 
 Un client publie une demande, les prestataires envoient leurs propositions, le client choisit, le service est suivi jusqu'à la fin, puis le client évalue le prestataire.
@@ -52,7 +54,7 @@ Astuce : ouvrir le client dans une fenêtre normale et le prestataire dans une f
 | Base de données | MariaDB (compatible MySQL), migrations Drizzle |
 | Sécurité | JWT en cookie httpOnly, bcrypt, Helmet, CORS, limitation des tentatives de connexion |
 | Qualité | Vitest + Supertest (124 tests), documentation OpenAPI / Swagger, ESLint |
-| Déploiement | Docker, Docker Compose, Caddy (HTTPS) |
+| Déploiement | Docker, Docker Compose, Caddy (HTTPS), GitHub Actions (CI/CD) |
 
 ## Démarrage rapide avec Docker
 
@@ -77,6 +79,8 @@ Ouvrir **http://localhost:3000**. Au démarrage, le backend applique les migrati
 Aucun compte administrateur n'a de mot de passe connu : pour en créer un, renseigner `ADMIN_EMAIL` et `ADMIN_PASSWORD` (12 caractères minimum) dans `.env`. En développement local (`npm run seed`), `admin@servicehub.com` / `motdepasse123` est créé.
 
 **Sur un serveur**, ajouter `DOMAIN` dans `.env` puis lancer `docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build` : Caddy obtient le certificat HTTPS et c'est le seul service exposé sur Internet.
+
+À chaque pull request, GitHub Actions lance les tests du backend, le lint et le build du frontend ; après chaque fusion sur `main`, il déploie automatiquement sur le serveur (voir [deploy/README.md](deploy/README.md)).
 
 `docker compose down` arrête tout (les données sont gardées), `docker compose down -v` efface aussi la base.
 
