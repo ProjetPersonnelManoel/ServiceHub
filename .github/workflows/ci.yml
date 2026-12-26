@@ -1,0 +1,107 @@
+# Intégration et déploiement continus
+#   - Pull request : tests du backend, lint + build du frontend, vérification de Docker Compose
+#   - Push sur main (fusion d'une PR) : les mêmes vérifications, PUIS déploiement sur le serveur
+name: CI / CD
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# Une nouvelle poussée sur une PR annule la vérification en cours de cette même PR
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# Droits minimum du jeton GitHub : lire le code, rien d'autre
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend (tests)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22 # même version que l'image Docker
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci # échoue si package-lock.json n'est pas à jour, comme dans Docker
+      - run: npm run build
+      - run: npm test
+      - name: Failles critiques dans les dépendances
+        run: npm audit --omit=dev --audit-level=critical
+
+  frontend:
+    name: Frontend (lint et build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - name: Types TypeScript
+        run: |
+          npx next typegen
+          npx tsc --noEmit
+      - run: npm run build
+        env:
+          NEXT_TELEMETRY_DISABLED: 1
+      - name: Failles critiques dans les dépendances
+        run: npm audit --omit=dev --audit-level=critical
+
+  docker:
+    name: Configuration Docker
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: docker-compose.yml + docker-compose.prod.yml sont valides
+        env: # valeurs factices : on vérifie seulement la syntaxe et les variables obligatoires
+          DB_ROOT_PASSWORD: ci
+          DB_PASSWORD: ci
+          JWT_SECRET: ci
+          DOMAIN: ci.example.com
+        run: docker compose -f docker-compose.yml -f docker-compose.prod.yml config --quiet
+
+  deploy:
+    name: Déploiement
+    needs: [backend, frontend, docker]
+    # Seulement après une fusion sur main, jamais pour une pull request
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    # Deux déploiements ne tournent jamais en même temps (le second attend le premier)
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    timeout-minutes: 20
+    steps:
+      - name: Préparer la connexion SSH
+        # Les secrets passent par des variables d'environnement, jamais directement dans la commande
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          # Empreinte du serveur enregistrée à l'avance : refuse de se connecter à un imposteur
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+      - name: Lancer le déploiement sur le serveur
+        env:
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+        # Cette clé ne peut lancer QUE ~/deploy.sh sur le serveur (voir deploy/README.md)
+        run: ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes -o ServerAliveInterval=30 "$DEPLOY_USER@$DEPLOY_HOST"
