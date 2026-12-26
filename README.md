@@ -4,6 +4,15 @@ Plateforme de mise en relation entre des personnes qui ont besoin d'un service (
 
 Un client publie une demande, les prestataires envoient leurs propositions, le client choisit, le service est suivi jusqu'à la fin, puis le client évalue le prestataire.
 
+**Démo en ligne : [servicehub.manoeljordan.dev](https://servicehub.manoeljordan.dev)**
+
+| Pour essayer en tant que… | Email | Mot de passe |
+| --- | --- | --- |
+| Client | `ana@servicehub.com` | `motdepasse123` |
+| Prestataire | `paul@servicehub.com` | `motdepasse123` |
+
+Astuce : ouvrir le client dans une fenêtre normale et le prestataire dans une fenêtre privée pour suivre une demande de bout en bout. Les données de la démo sont publiques, n'y entrez rien de personnel.
+
 ![Une demande et les propositions reçues, avec la note de chaque prestataire](docs/screenshots/propositions.png)
 
 ## Fonctionnalités

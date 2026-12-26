@@ -25,7 +25,7 @@ export default async function DashboardLayout({ children }: LayoutProps<"/dashbo
     <div className="flex flex-1 flex-col bg-brand-50 dark:bg-brand-950">
       {/* L'élément marquant de l'interface : un en-tête en dégradé émeraude → teal */}
       <header className="bg-linear-to-r from-brand-700 to-brand-alt text-white shadow-sm">
-        <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-x-5 gap-y-3 px-4 py-3 sm:h-16 sm:flex-nowrap sm:py-0">
+        <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-x-5 gap-y-3 px-4 py-3 lg:h-16 lg:flex-nowrap lg:py-0">
           <Link href="/dashboard" className="font-display text-xl font-bold tracking-tight">
             ServiceHub
           </Link>
