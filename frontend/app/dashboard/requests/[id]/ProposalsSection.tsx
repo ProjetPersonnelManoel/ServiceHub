@@ -3,6 +3,7 @@ import type { ProposalWithProvider, ServiceRequest, User } from "@/lib/types";
 import Link from "next/link";
 import { ProposalStatusBadge } from "@/components/ProposalStatusBadge";
 import { RatingSummaryBadge } from "@/components/RatingSummaryBadge";
+import { AcceptBudgetButton } from "./AcceptBudgetButton";
 import { ProposalActionButton } from "./ProposalActionButton";
 import { ProposalForm } from "./ProposalForm";
 
@@ -99,6 +100,19 @@ function ProviderView({ request, mine }: { request: ServiceRequest; mine?: Propo
           ? "Vous aviez retiré votre proposition. Vous pouvez en envoyer une nouvelle."
           : "Indiquez votre prix et votre délai : le client comparera les propositions reçues."}
       </p>
+
+      {/* Raccourci : le budget du client convient, pas besoin de remplir le formulaire.
+          Sans budget, il n'y a pas d'offre à accepter : seul le formulaire reste */}
+      {request.budget !== null && (
+        <>
+          <div className="mb-5 border-b border-brand-100 pb-6 dark:border-brand-800/60">
+            <p className="mb-3 text-sm">Le budget du client vous convient ?</p>
+            <AcceptBudgetButton requestId={request.id} budget={request.budget} />
+          </div>
+          <p className="mb-4 text-sm text-zinc-600 dark:text-brand-100/70">Sinon, proposez votre propre prix :</p>
+        </>
+      )}
+
       <ProposalForm requestId={request.id} previous={mine} />
     </section>
   );
