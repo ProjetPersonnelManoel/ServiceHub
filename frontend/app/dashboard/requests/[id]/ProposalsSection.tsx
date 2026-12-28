@@ -1,6 +1,7 @@
 import { formatDateTime, formatDays, formatPrice } from "@/lib/requestFormat";
-import type { ProposalWithProvider, ServiceRequest, User } from "@/lib/types";
+import type { Proposal, ProposalWithProvider, ServiceRequest, User } from "@/lib/types";
 import Link from "next/link";
+import { MessageThread } from "@/components/MessageThread";
 import { ProposalStatusBadge } from "@/components/ProposalStatusBadge";
 import { RatingSummaryBadge } from "@/components/RatingSummaryBadge";
 import { AcceptBudgetButton } from "./AcceptBudgetButton";
@@ -12,6 +13,10 @@ interface ProposalsSectionProps {
   user: User;
   // Déjà filtrées par le backend : toutes (auteur, admin) ou seulement la sienne (prestataire)
   proposals: ProposalWithProvider[];
+  // Conversations existantes de cette demande : id de proposition → messages non lus
+  conversations: Record<number, number>;
+  // Discussion à ouvrir d'office (lien depuis la page "Messages")
+  openDiscussion?: number;
 }
 
 const SECTION =
@@ -21,8 +26,18 @@ const SECTION =
 //   - auteur de la demande : les propositions reçues, avec Accepter / Refuser
 //   - admin : les propositions, en lecture seule
 //   - prestataire : sa proposition (avec Retirer) ou le formulaire pour en faire une
-export function ProposalsSection({ request, user, proposals }: ProposalsSectionProps) {
-  if (user.role === "PRESTATAIRE") return <ProviderView request={request} mine={proposals[0]} />;
+export function ProposalsSection({ request, user, proposals, conversations, openDiscussion }: ProposalsSectionProps) {
+  if (user.role === "PRESTATAIRE") {
+    return (
+      <ProviderView
+        request={request}
+        mine={proposals[0]}
+        userId={user.id}
+        conversations={conversations}
+        openDiscussion={openDiscussion}
+      />
+    );
+  }
 
   const isOwner = request.clientId === user.id;
   if (!isOwner && user.role !== "ADMIN") return null;
@@ -59,6 +74,16 @@ export function ProposalsSection({ request, user, proposals }: ProposalsSectionP
                   <ProposalActionButton proposalId={proposal.id} action="reject" />
                 </div>
               )}
+              {/* L'admin voit les propositions mais pas les échanges privés */}
+              {isOwner && showDiscussion(request, proposal, conversations) && (
+                <MessageThread
+                  proposalId={proposal.id}
+                  currentUserId={user.id}
+                  otherName={`${proposal.provider.firstName} ${proposal.provider.lastName.charAt(0)}.`}
+                  unread={conversations[proposal.id] ?? 0}
+                  defaultOpen={openDiscussion === proposal.id}
+                />
+              )}
             </li>
           ))}
         </ul>
@@ -67,7 +92,27 @@ export function ProposalsSection({ request, user, proposals }: ProposalsSectionP
   );
 }
 
-function ProviderView({ request, mine }: { request: ServiceRequest; mine?: ProposalWithProvider }) {
+// Discussion affichée si l'on peut encore écrire, ou s'il y a déjà des messages à relire
+// (une proposition refusée sans aucun échange n'en affiche pas)
+function showDiscussion(request: ServiceRequest, proposal: Proposal, conversations: Record<number, number>) {
+  if (proposal.id in conversations) return true;
+  if (request.status === "ANNULEE") return false;
+  return proposal.status === "ACCEPTEE" || (proposal.status === "EN_ATTENTE" && request.status === "OUVERTE");
+}
+
+function ProviderView({
+  request,
+  mine,
+  userId,
+  conversations,
+  openDiscussion,
+}: {
+  request: ServiceRequest;
+  mine?: ProposalWithProvider;
+  userId: number;
+  conversations: Record<number, number>;
+  openDiscussion?: number;
+}) {
   // Proposition active (en attente, acceptée ou refusée) : on l'affiche
   if (mine && mine.status !== "RETIREE") {
     return (
@@ -85,6 +130,15 @@ function ProviderView({ request, mine }: { request: ServiceRequest; mine?: Propo
           <div className="mt-4">
             <ProposalActionButton proposalId={mine.id} action="withdraw" />
           </div>
+        )}
+        {showDiscussion(request, mine, conversations) && (
+          <MessageThread
+            proposalId={mine.id}
+            currentUserId={userId}
+            otherName="le client"
+            unread={conversations[mine.id] ?? 0}
+            defaultOpen={openDiscussion === mine.id}
+          />
         )}
       </section>
     );

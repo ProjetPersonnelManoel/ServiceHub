@@ -6,6 +6,7 @@ import { getCategoryTree } from "@/lib/categories";
 import { getRequest, getRequestHistory } from "@/lib/requests";
 import { getRequestProposals } from "@/lib/proposals";
 import { getRequestBooking } from "@/lib/bookings";
+import { getInbox } from "@/lib/messages";
 import {
   categoryLabels,
   formatBudget,
@@ -22,8 +23,10 @@ import { BookingSection } from "./BookingSection";
 
 export const metadata: Metadata = { title: "Demande" };
 
-export default async function RequestDetailPage({ params }: PageProps<"/dashboard/requests/[id]">) {
+export default async function RequestDetailPage({ params, searchParams }: PageProps<"/dashboard/requests/[id]">) {
   const { id } = await params;
+  // ?discussion=12 : arrivée depuis la page "Messages", on ouvre ce fil
+  const { discussion } = await searchParams;
   const user = await getCurrentUser();
   if (!user) redirect(`/login?from=/dashboard/requests/${id}`);
 
@@ -33,12 +36,17 @@ export default async function RequestDetailPage({ params }: PageProps<"/dashboar
 
   // history : null si l'utilisateur n'y a pas accès (prestataire)
   // booking : null tant qu'aucune proposition n'est acceptée, ou pour les prestataires non retenus
-  const [history, categories, proposals, booking] = await Promise.all([
+  const [history, categories, proposals, booking, inbox] = await Promise.all([
     getRequestHistory(request.id),
     getCategoryTree(),
     getRequestProposals(request.id),
     request.status === "OUVERTE" ? null : getRequestBooking(request.id),
+    getInbox(),
   ]);
+  // Conversations de cette demande : id de proposition → non lus
+  const conversations = Object.fromEntries(
+    inbox.conversations.filter((c) => c.request.id === request.id).map((c) => [c.proposalId, c.unread]),
+  );
   const category = categoryLabels(categories).get(request.categoryId) ?? "Catégorie inconnue";
 
   const isOwner = request.clientId === user.id;
@@ -91,7 +99,13 @@ export default async function RequestDetailPage({ params }: PageProps<"/dashboar
 
       {booking && <BookingSection booking={booking} user={user} />}
 
-      <ProposalsSection request={request} user={user} proposals={proposals} />
+      <ProposalsSection
+        request={request}
+        user={user}
+        proposals={proposals}
+        conversations={conversations}
+        openDiscussion={typeof discussion === "string" ? Number(discussion) : undefined}
+      />
 
       {history && <History events={history} />}
     </>
