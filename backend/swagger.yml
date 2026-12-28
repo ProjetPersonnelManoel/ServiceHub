@@ -30,6 +30,8 @@ tags:
     description: Évaluations des prestataires par les clients
   - name: Providers
     description: Fiche publique des prestataires
+  - name: Messages
+    description: Messagerie privée entre le client et un prestataire, autour d'une proposition
   - name: Divers
     description: Santé du serveur
 
@@ -1263,6 +1265,104 @@ paths:
               example:
                 message: Prestataire introuvable
 
+  /proposals/{id}/messages:
+    parameters:
+      - $ref: "#/components/parameters/ProposalId"
+    get:
+      tags: [Messages]
+      summary: Lire le fil de discussion d'une proposition
+      operationId: getMessageThread
+      description: |
+        Réservé aux deux participants : l'auteur de la demande et le prestataire de la proposition
+        (404 pour tout autre utilisateur, 403 pour l'admin : les échanges sont privés).
+        Lire le fil marque comme lus les messages reçus.
+        `canWrite` indique si l'on peut encore écrire (proposition en attente sur une demande ouverte,
+        ou proposition acceptée sur une demande non annulée).
+      security:
+        - cookieAuth: []
+      responses:
+        "200":
+          description: Messages du plus ancien au plus récent
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageThread"
+        "400":
+          $ref: "#/components/responses/InvalidId"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/ConversationNotFound"
+    post:
+      tags: [Messages]
+      summary: Envoyer un message (client de la demande ou prestataire de la proposition)
+      operationId: sendMessage
+      description: La conversation est créée au premier message.
+      security:
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MessageCreateRequest"
+      responses:
+        "201":
+          description: Message envoyé
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    $ref: "#/components/schemas/Message"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/ConversationNotFound"
+        "409":
+          description: Proposition refusée ou retirée, ou demande annulée (fil en lecture seule)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                message: "Cette conversation est fermée : la proposition n'est plus en cours"
+
+  /conversations:
+    get:
+      tags: [Messages]
+      summary: Mes conversations (CLIENT, PRESTATAIRE)
+      operationId: listConversations
+      description: La plus récemment active en premier, avec le nombre de messages non lus.
+      security:
+        - cookieAuth: []
+      responses:
+        "200":
+          description: Conversations et total des non lus
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  unreadTotal:
+                    type: integer
+                    example: 3
+                  conversations:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/ConversationSummary"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
 components:
   securitySchemes:
     cookieAuth:
@@ -1390,6 +1490,63 @@ components:
         example: 1
 
   schemas:
+    Message:
+      type: object
+      properties:
+        id: { type: integer, example: 12 }
+        conversationId: { type: integer, example: 3 }
+        senderId: { type: integer, example: 7 }
+        content: { type: string, example: "Bonjour, êtes-vous disponible samedi ?" }
+        attachment: { type: string, nullable: true, example: null }
+        isRead: { type: boolean, example: false }
+        createdAt: { type: string, format: date-time }
+
+    MessageThread:
+      type: object
+      properties:
+        canWrite: { type: boolean, example: true }
+        messages:
+          type: array
+          items:
+            $ref: "#/components/schemas/Message"
+
+    MessageCreateRequest:
+      type: object
+      required: [content]
+      properties:
+        content:
+          type: string
+          minLength: 1
+          maxLength: 2000
+          example: "Bonjour, êtes-vous disponible samedi ?"
+
+    ConversationSummary:
+      type: object
+      properties:
+        id: { type: integer, example: 3 }
+        providerId: { type: integer, example: 7 }
+        proposalId: { type: integer, example: 5 }
+        proposalStatus: { type: string, enum: [EN_ATTENTE, ACCEPTEE, REFUSEE, RETIREE] }
+        request:
+          type: object
+          properties:
+            id: { type: integer, example: 4 }
+            title: { type: string, example: "Fuite sous l'évier" }
+            status: { type: string, example: OUVERTE }
+        other:
+          type: object
+          description: L'autre participant (nom de famille abrégé)
+          properties:
+            firstName: { type: string, example: Paul }
+            lastName: { type: string, example: "T." }
+        lastMessage:
+          type: object
+          properties:
+            content: { type: string, example: "Samedi 10 h, ça vous va ?" }
+            senderId: { type: integer, example: 7 }
+            createdAt: { type: string, format: date-time }
+        unread: { type: integer, example: 2 }
+
     BookingStatus:
       type: string
       enum: [CONFIRMEE, EN_COURS, TERMINEE, ANNULEE]
@@ -2200,6 +2357,15 @@ components:
             $ref: "#/components/schemas/Error"
           example:
             message: Cette demande ne peut plus être annulée
+
+    ConversationNotFound:
+      description: Proposition inexistante, ou vous ne participez pas à cette conversation
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            message: Conversation introuvable
 
     ProposalNotFound:
       description: Proposition introuvable, ou que l'utilisateur n'a pas le droit de modifier

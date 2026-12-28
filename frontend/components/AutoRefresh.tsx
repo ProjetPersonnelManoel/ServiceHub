@@ -12,6 +12,7 @@ const LIVE_PAGES = [
   /^\/dashboard\/requests\/\d+$/,
   /^\/dashboard\/proposals$/,
   /^\/dashboard\/bookings$/,
+  /^\/dashboard\/messages$/,
 ];
 
 const INTERVAL_MS = 5000;

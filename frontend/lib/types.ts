@@ -97,6 +97,41 @@ export interface ProposalWithRequest extends Proposal {
   request: { id: number; title: string; status: RequestStatus };
 }
 
+// ----- Messagerie -----
+
+// Un message d'une conversation client ↔ prestataire (une conversation par proposition)
+export interface Message {
+  id: number;
+  conversationId: number;
+  senderId: number;
+  content: string;
+  isRead: boolean;
+  createdAt: string;
+}
+
+// Fil d'une proposition. canWrite : false une fois la proposition refusée, retirée, ou la demande annulée
+export interface MessageThread {
+  messages: Message[];
+  canWrite: boolean;
+}
+
+// Une ligne de la page "Messages"
+export interface ConversationSummary {
+  id: number;
+  proposalId: number;
+  proposalStatus: ProposalStatus;
+  request: { id: number; title: string; status: RequestStatus };
+  // L'autre participant, nom de famille abrégé ("Paul T.")
+  other: { firstName: string; lastName: string };
+  lastMessage: { content: string; senderId: number; createdAt: string };
+  unread: number;
+}
+
+export interface Inbox {
+  conversations: ConversationSummary[];
+  unreadTotal: number;
+}
+
 // ----- Réservations -----
 export type BookingStatus = "CONFIRMEE" | "EN_COURS" | "TERMINEE" | "ANNULEE";
 
