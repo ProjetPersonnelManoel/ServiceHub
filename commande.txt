@@ -1,0 +1,3 @@
+ssh -N -L 3308:127.0.0.1:3307 manoel@138.197.170.212 
+
+pour activer la base de donnée

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getCurrentUser } from "@/lib/session";
 import { LogoutButton } from "@/components/LogoutButton";
 import { NavLinks } from "@/components/NavLinks";
+import { AutoRefresh } from "@/components/AutoRefresh";
 import type { Role } from "@/lib/types";
 
 // roles absent : lien visible par tous
@@ -34,6 +35,7 @@ export default async function DashboardLayout({ children }: LayoutProps<"/dashbo
         </div>
       </header>
 
+      <AutoRefresh />
       <main className="mx-auto w-full max-w-4xl px-4 py-10">{children}</main>
     </div>
   );
