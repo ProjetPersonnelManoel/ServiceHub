@@ -11,14 +11,14 @@ import type {
 } from "../types/auth.types";
 
 const repo = new AuthRepository();
-const SALT_ROUNDS = 10;
+export const SALT_ROUNDS = 10;
 
 // Hash factice comparé quand l'email n'existe pas : la réponse prend alors le même temps
 // que pour un vrai compte, et on ne peut plus deviner qui est inscrit en chronométrant le login
 const DUMMY_HASH = bcrypt.hashSync("mot-de-passe-factice", SALT_ROUNDS);
 
 // Ne jamais renvoyer le hash au client
-export const toPublicUser = ({ password, ...rest }: User) => rest;
+export const toPublicUser = ({ password, passwordChangedAt, ...rest }: User) => rest;
 
 export class AuthService {
   async register(data: RegisterRequest) {
@@ -43,10 +43,11 @@ export class AuthService {
     return { token, user: toPublicUser(user) };
   }
 
+  // Renvoie un nouveau JWT : changer le mot de passe déconnecte les AUTRES sessions, pas celle-ci
   async changePassword(
     userId: number,
     { currentPassword, newPassword }: ChangePasswordRequest,
-  ) {
+  ): Promise<string> {
     const user = await repo.findUserById(userId);
     if (!user) throw new AppError(404, "Utilisateur introuvable");
     if (!(await bcrypt.compare(currentPassword, user.password))) {
@@ -55,7 +56,9 @@ export class AuthService {
     await repo.updatePassword(
       userId,
       await bcrypt.hash(newPassword, SALT_ROUNDS),
+      new Date(),
     );
+    return generateToken({ id: user.id, role: user.role });
   }
 
   // Modifier son prénom, son nom ou sa ville. Renvoie l'utilisateur à jour (sans le mot de passe)

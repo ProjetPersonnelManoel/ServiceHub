@@ -39,6 +39,15 @@ export const changePasswordSchema = z
     path: ["newPassword"],
   });
 
+// Mot de passe oublié : on ne demande que l'email
+export const forgotPasswordSchema = z.object({ email: emailField });
+
+// Nouveau mot de passe choisi depuis le lien reçu par email
+export const resetPasswordSchema = z.object({
+  token: z.string("Lien invalide").min(1, "Lien invalide").max(200, "Lien invalide"),
+  password: newPasswordField,
+});
+
 // PATCH /api/auth/me : on n'envoie que ce qui change (l'email et le rôle ne se modifient pas ici)
 export const updateMeSchema = z
   .object({
@@ -56,3 +65,5 @@ export type RegisterRequest = z.infer<typeof registerSchema>;
 export type LoginRequest = z.infer<typeof loginSchema>;
 export type ChangePasswordRequest = z.infer<typeof changePasswordSchema>;
 export type UpdateMeRequest = z.infer<typeof updateMeSchema>;
+export type ForgotPasswordRequest = z.infer<typeof forgotPasswordSchema>;
+export type ResetPasswordRequest = z.infer<typeof resetPasswordSchema>;

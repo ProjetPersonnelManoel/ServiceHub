@@ -5,6 +5,7 @@ import {
   varchar,
   text,
   boolean,
+  char,
   decimal,
   date,
   timestamp,
@@ -42,6 +43,20 @@ export const users = mysqlTable("users", {
   city: varchar("city", { length: 100 }).notNull(),
   emailVerified: boolean("email_verified").default(false).notNull(),
   isActive: boolean("is_active").default(true).notNull(),
+  // Dernier changement de mot de passe : les sessions (JWT) émises avant sont refusées
+  passwordChangedAt: timestamp("password_changed_at", { fsp: 3 }),
+  createdAt: timestamp("created_at", { fsp: 3 }).defaultNow().notNull(),
+});
+
+// Jetons "mot de passe oublié" : seul le hash SHA-256 est stocké (le jeton en clair n'existe que dans l'email).
+// Usage unique : supprimé dès qu'il sert, ainsi que les autres jetons du compte
+export const passwordResetTokens = mysqlTable("password_reset_tokens", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  tokenHash: char("token_hash", { length: 64 }).notNull().unique(),
+  expiresAt: timestamp("expires_at", { fsp: 3 }).notNull(),
   createdAt: timestamp("created_at", { fsp: 3 }).defaultNow().notNull(),
 });
 
