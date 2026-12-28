@@ -37,6 +37,12 @@ export async function authenticate(
   if (!user || !user.isActive)
     throw new AppError(401, "Session invalide ou expirée");
 
+  // Mot de passe changé depuis l'ouverture de cette session (oubli, vol de compte...) : session refusée.
+  // iat est en secondes : on compare à la seconde près, pour accepter le jeton émis juste après le changement
+  if (user.passwordChangedAt && (payload.iat ?? 0) < Math.floor(user.passwordChangedAt.getTime() / 1000)) {
+    throw new AppError(401, "Session expirée, reconnectez-vous");
+  }
+
   // Le rôle vient de la base (toujours à jour), pas du token
   req.user = { id: user.id, role: user.role };
   next();

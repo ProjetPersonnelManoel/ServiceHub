@@ -210,13 +210,73 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthorized"
 
+  /auth/forgot-password:
+    post:
+      tags: [Auth]
+      summary: Mot de passe oublié (envoie un lien par email)
+      operationId: forgotPassword
+      description: |
+        Envoie un lien de réinitialisation valable 30 minutes, à usage unique.
+        La réponse est toujours la même, que l'email soit inscrit ou non (on ne révèle pas qui est inscrit).
+        Au plus un email par minute pour un même compte. Limite : 5 requêtes par 15 minutes.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ForgotPasswordRequest"
+      responses:
+        "200":
+          description: Demande prise en compte
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Si un compte existe avec cet email, un lien de réinitialisation vient d'être envoyé."
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+
+  /auth/reset-password:
+    post:
+      tags: [Auth]
+      summary: Choisir un nouveau mot de passe avec le lien reçu
+      operationId: resetPassword
+      description: |
+        `token` est le paramètre du lien reçu par email. Après le changement, le lien ne fonctionne plus
+        et toutes les sessions ouvertes sont déconnectées. Limite : 10 requêtes par 15 minutes.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResetPasswordRequest"
+      responses:
+        "204":
+          description: Mot de passe modifié, l'utilisateur peut se connecter
+        "400":
+          description: Lien invalide, expiré ou déjà utilisé, ou mot de passe trop court
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ValidationError"
+              example:
+                message: "Ce lien n'est plus valide. Faites une nouvelle demande."
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+
   /auth/password:
     patch:
       tags: [Auth]
       summary: Changer son mot de passe
       operationId: changePassword
       description: |
-        L'utilisateur reste connecté après la modification.
+        L'utilisateur reste connecté : un nouveau cookie est renvoyé.
+        Les sessions ouvertes ailleurs (autre appareil) sont déconnectées.
         Limite : 10 requêtes par 15 minutes.
       security:
         - cookieAuth: []
@@ -1490,6 +1550,26 @@ components:
         example: 1
 
   schemas:
+    ForgotPasswordRequest:
+      type: object
+      required: [email]
+      properties:
+        email: { type: string, format: email, example: ana@servicehub.com }
+
+    ResetPasswordRequest:
+      type: object
+      required: [token, password]
+      properties:
+        token:
+          type: string
+          description: Le paramètre token du lien reçu par email
+          example: 3q2-7wEXAMPLEexampleEXAMPLEexampleEXAMPLE0
+        password:
+          type: string
+          minLength: 8
+          maxLength: 72
+          example: NouveauMotDePasse2
+
     Message:
       type: object
       properties:

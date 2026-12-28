@@ -13,6 +13,7 @@ services:
     restart: unless-stopped
     environment:
       CORS_ORIGIN: https://${DOMAIN:?Définir DOMAIN dans .env}
+      APP_URL: https://${DOMAIN}
       # Caddy remplace X-Forwarded-For par la vraie adresse du visiteur, et Next.js le transmet tel quel :
       # le backend peut donc s'y fier pour limiter les tentatives de connexion par visiteur
       TRUST_PROXY: "1"

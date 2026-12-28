@@ -27,10 +27,11 @@ export class AuthRepository {
     return user;
   }
 
-  async updatePassword(id: number, hashedPassword: string): Promise<void> {
+  // changedAt : les sessions ouvertes avant cette date ne sont plus acceptées
+  async updatePassword(id: number, hashedPassword: string, changedAt: Date): Promise<void> {
     await db
       .update(users)
-      .set({ password: hashedPassword })
+      .set({ password: hashedPassword, passwordChangedAt: changedAt })
       .where(eq(users.id, id));
   }
 

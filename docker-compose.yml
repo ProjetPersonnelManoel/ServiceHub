@@ -46,6 +46,13 @@ services:
       # Administrateur créé seulement si les deux sont définis dans .env (jamais de mot de passe connu)
       ADMIN_EMAIL: ${ADMIN_EMAIL:-}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      # Emails (mot de passe oublié). Sans SMTP_HOST, aucun email n'est envoyé
+      APP_URL: http://localhost:3000 # base des liens envoyés par email
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      MAIL_FROM: ${MAIL_FROM:-ServiceHub <no-reply@localhost>}
     ports:
       - "127.0.0.1:3001:3001" # facultatif : le frontend passe par le réseau Docker. Utile pour tester avec curl
 
