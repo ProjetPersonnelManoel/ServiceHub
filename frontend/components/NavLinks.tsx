@@ -5,8 +5,7 @@ import { usePathname } from "next/navigation";
 
 // Liens du menu, avec l'onglet de la page en cours mis en évidence.
 // Client Component : seul le navigateur connaît l'URL en cours (usePathname)
-// badge : nombre affiché à côté du lien (messages non lus), masqué à 0
-export function NavLinks({ links }: { links: { href: string; label: string; badge?: number }[] }) {
+export function NavLinks({ links }: { links: { href: string; label: string }[] }) {
   const pathname = usePathname();
 
   return (
@@ -27,14 +26,6 @@ export function NavLinks({ links }: { links: { href: string; label: string; badg
             }`}
           >
             {link.label}
-            {!!link.badge && (
-              <span
-                className="ml-1.5 rounded-full bg-accent-400 px-1.5 py-0.5 text-xs font-semibold text-zinc-900"
-                aria-label={`${link.badge} non lu${link.badge > 1 ? "s" : ""}`}
-              >
-                {link.badge}
-              </span>
-            )}
           </Link>
         );
       })}

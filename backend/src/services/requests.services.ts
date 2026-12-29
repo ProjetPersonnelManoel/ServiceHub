@@ -2,6 +2,7 @@ import { RequestRepository, type RequestFilters } from "../repositories/requests
 import { CategoryRepository } from "../repositories/categories.repositories";
 import { ProposalRepository } from "../repositories/proposals.repositories";
 import { AppError } from "../utils/AppError";
+import { NotificationService, links, safely } from "./notifications.services";
 import type { JwtPayload } from "../types/auth.types";
 import type {
   PaginatedRequests,
@@ -16,6 +17,7 @@ import type {
 const repo = new RequestRepository();
 const categoryRepo = new CategoryRepository();
 const proposalRepo = new ProposalRepository();
+const notifications = new NotificationService();
 
 const NOT_FOUND_MESSAGE = "Demande introuvable";
 
@@ -83,12 +85,28 @@ export class RequestService {
       );
     }
 
+    // Prestataires concernés : propositions en attente, ou celui qui avait été retenu
+    const concerned = await safely(async () =>
+      (await proposalRepo.findByRequest(request.id)).filter((p) => p.status === "EN_ATTENTE" || p.status === "ACCEPTEE"),
+    );
+
     // Annule aussi ce qui en dépend : propositions en attente refusées, réservation annulée
     if (!(await repo.cancelRequest(request.id, request.status, user.id))) {
       throw new AppError(409, "La demande a été modifiée entre-temps, rechargez la page");
     }
     const updated = await repo.findRequestById(request.id);
     if (!updated) throw new AppError(404, NOT_FOUND_MESSAGE);
+
+    // Les prestataires qui ont proposé gardent l'accès à la demande annulée : le lien y mène
+    await notifications.notify(async () =>
+      concerned.map((p) => ({
+        userId: p.providerId,
+        type: "REQUEST_CANCELLED" as const,
+        title: "Demande annulée",
+        content: `Le client a annulé « ${request.title} »${p.status === "ACCEPTEE" ? " : la réservation est annulée" : ""}`,
+        link: links.request(request.id),
+      })),
+    );
     return updated;
   }
 

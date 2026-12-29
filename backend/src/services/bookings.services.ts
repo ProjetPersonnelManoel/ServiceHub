@@ -1,11 +1,13 @@
 import { BookingRepository, type BookingStep } from "../repositories/bookings.repositories";
 import { RequestRepository } from "../repositories/requests.repositories";
 import { AppError } from "../utils/AppError";
+import { NotificationService, links, shortName } from "./notifications.services";
 import type { JwtPayload } from "../types/auth.types";
 import type { BookingDetail, BookingListQuery } from "../types/bookings.types";
 
 const repo = new BookingRepository();
 const requestRepo = new RequestRepository();
+const notifications = new NotificationService();
 
 const NOT_FOUND_MESSAGE = "Réservation introuvable";
 const CONFLICT_MESSAGE = "La réservation a été modifiée entre-temps, rechargez la page";
@@ -52,7 +54,15 @@ export class BookingService {
     if (booking.status !== "CONFIRMEE") {
       throw new AppError(409, "Seule une réservation confirmée peut démarrer");
     }
-    return this.advance(booking, { ...START, set: { startedAt: new Date() } }, user.id);
+    const started = await this.advance(booking, { ...START, set: { startedAt: new Date() } }, user.id);
+    await notifications.notify(async () => ({
+      userId: booking.client.id,
+      type: "BOOKING_STARTED",
+      title: "Service démarré",
+      content: `${await shortName(booking.provider.id)} a commencé « ${booking.request.title} »`,
+      link: links.request(booking.request.id),
+    }));
+    return started;
   }
 
   async complete(user: JwtPayload, id: number): Promise<BookingDetail> {
@@ -63,7 +73,15 @@ export class BookingService {
     if (booking.status !== "EN_COURS") {
       throw new AppError(409, "Seul un service en cours peut être terminé");
     }
-    return this.advance(booking, { ...COMPLETE, set: { completedAt: new Date() } }, user.id);
+    const completed = await this.advance(booking, { ...COMPLETE, set: { completedAt: new Date() } }, user.id);
+    await notifications.notify(async () => ({
+      userId: booking.provider.id,
+      type: "BOOKING_COMPLETED",
+      title: "Service terminé",
+      content: `${await shortName(booking.client.id)} a confirmé la fin de « ${booking.request.title} »`,
+      link: links.request(booking.request.id),
+    }));
+    return completed;
   }
 
   // Annule la réservation ET la demande (même transaction que l'annulation d'une demande)
@@ -78,6 +96,15 @@ export class BookingService {
     if (!(await requestRepo.cancelRequest(booking.request.id, "ATTRIBUEE", user.id))) {
       throw new AppError(409, CONFLICT_MESSAGE);
     }
+    // Prévient l'autre participant (l'admin ne peut pas annuler : seuls ces deux-là arrivent ici)
+    const other = user.id === booking.client.id ? booking.provider.id : booking.client.id;
+    await notifications.notify(async () => ({
+      userId: other,
+      type: "BOOKING_CANCELLED",
+      title: "Réservation annulée",
+      content: `${await shortName(user.id)} a annulé la réservation pour « ${booking.request.title} »`,
+      link: links.request(booking.request.id),
+    }));
     return this.reload(id);
   }
 

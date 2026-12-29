@@ -2,12 +2,14 @@ import { ReviewRepository } from "../repositories/reviews.repositories";
 import { BookingRepository } from "../repositories/bookings.repositories";
 import { AuthRepository } from "../repositories/auth.repositories";
 import { AppError } from "../utils/AppError";
+import { NotificationService, links, shortName } from "./notifications.services";
 import type { JwtPayload } from "../types/auth.types";
 import type { RatingSummary, Review, ReviewCreateRequest, ReviewWithContext } from "../types/reviews.types";
 
 const repo = new ReviewRepository();
 const bookingRepo = new BookingRepository();
 const authRepo = new AuthRepository();
+const notifications = new NotificationService();
 
 export type ProviderReviews = {
   provider: { id: number; firstName: string; lastName: string; city: string };
@@ -32,7 +34,15 @@ export class ReviewService {
     }
     if (booking.review) throw new AppError(409, "Vous avez déjà évalué ce service");
 
-    return repo.createReview(booking.id, data.rating, data.comment);
+    const review = await repo.createReview(booking.id, data.rating, data.comment);
+    await notifications.notify(async () => ({
+      userId: booking.provider.id,
+      type: "REVIEW_RECEIVED",
+      title: `Nouvel avis : ${data.rating}/5`,
+      content: `${await shortName(booking.client.id)} a évalué « ${booking.request.title} »`,
+      link: links.providerProfile(booking.provider.id),
+    }));
+    return review;
   }
 
   // Fiche publique d'un prestataire : note moyenne et évaluations reçues

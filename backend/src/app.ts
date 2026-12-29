@@ -13,6 +13,7 @@ import { proposalsRouter } from "./routes/proposals.routes";
 import { bookingsRouter } from "./routes/bookings.routes";
 import { providersRouter } from "./routes/providers.routes";
 import { conversationsRouter } from "./routes/conversations.routes";
+import { notificationsRouter } from "./routes/notifications.routes";
 import { errorHandler, notFoundHandler } from "./middlewares/error.middlewares";
 
 // Construit l'application sans la démarrer (utilisé par server.ts et par les tests)
@@ -57,6 +58,7 @@ export const createApp = () => {
   app.use("/api/bookings", bookingsRouter());
   app.use("/api/providers", providersRouter());
   app.use("/api/conversations", conversationsRouter());
+  app.use("/api/notifications", notificationsRouter());
 
   // Gestion des erreurs (après toutes les routes)
   app.use(notFoundHandler);

@@ -32,6 +32,8 @@ tags:
     description: Fiche publique des prestataires
   - name: Messages
     description: Messagerie privée entre le client et un prestataire, autour d'une proposition
+  - name: Notifications
+    description: Alertes dans le site (proposition reçue ou acceptée, service démarré, avis, message...)
   - name: Divers
     description: Santé du serveur
 
@@ -1423,6 +1425,74 @@ paths:
         "403":
           $ref: "#/components/responses/Forbidden"
 
+  /notifications:
+    get:
+      tags: [Notifications]
+      summary: Mes notifications (les 50 dernières) et le nombre de non lues
+      operationId: listNotifications
+      description: |
+        Créées automatiquement : nouvelle proposition (client), proposition acceptée ou refusée (prestataire),
+        service démarré / terminé, réservation annulée (l'autre participant), nouvel avis (prestataire),
+        demande annulée (prestataires concernés), nouveau message (une seule par conversation tant qu'elle n'est pas lue).
+      security:
+        - cookieAuth: []
+      responses:
+        "200":
+          description: Les plus récentes d'abord
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  unreadCount: { type: integer, example: 2 }
+                  notifications:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Notification"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /notifications/{id}/read:
+    post:
+      tags: [Notifications]
+      summary: Marquer une notification comme lue
+      operationId: markNotificationRead
+      security:
+        - cookieAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1 }
+      responses:
+        "204":
+          description: Notification lue
+        "400":
+          $ref: "#/components/responses/InvalidId"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: Notification inexistante ou appartenant à quelqu'un d'autre
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                message: Notification introuvable
+
+  /notifications/read-all:
+    post:
+      tags: [Notifications]
+      summary: Marquer toutes mes notifications comme lues
+      operationId: markAllNotificationsRead
+      security:
+        - cookieAuth: []
+      responses:
+        "204":
+          description: Toutes lues
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
 components:
   securitySchemes:
     cookieAuth:
@@ -1550,6 +1620,20 @@ components:
         example: 1
 
   schemas:
+    Notification:
+      type: object
+      properties:
+        id: { type: integer, example: 31 }
+        userId: { type: integer, example: 4 }
+        type:
+          type: string
+          enum: [PROPOSAL_RECEIVED, PROPOSAL_ACCEPTED, PROPOSAL_REJECTED, BOOKING_STARTED, BOOKING_COMPLETED, BOOKING_CANCELLED, REVIEW_RECEIVED, REQUEST_CANCELLED, NEW_MESSAGE]
+        title: { type: string, example: Nouvelle proposition }
+        content: { type: string, nullable: true, example: "Paul T. propose 120,00 $ pour « Fuite sous l'évier »" }
+        link: { type: string, nullable: true, example: /dashboard/requests/12 }
+        isRead: { type: boolean, example: false }
+        createdAt: { type: string, format: date-time }
+
     ForgotPasswordRequest:
       type: object
       required: [email]

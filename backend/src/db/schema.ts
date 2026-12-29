@@ -238,6 +238,8 @@ export const notifications = mysqlTable(
     type: varchar("type", { length: 50 }).notNull(),
     title: varchar("title", { length: 150 }).notNull(),
     content: text("content"),
+    // Page à ouvrir au clic (ex. /dashboard/requests/12)
+    link: varchar("link", { length: 255 }),
     isRead: boolean("is_read").default(false).notNull(),
     createdAt: timestamp("created_at", { fsp: 3 }).defaultNow().notNull(),
   },

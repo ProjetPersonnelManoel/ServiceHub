@@ -29,6 +29,13 @@
       "when": 1798494268089,
       "tag": "0003_password_reset",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "5",
+      "when": 1798549589219,
+      "tag": "0004_notifications_link",
+      "breakpoints": true
     }
   ]
 }
