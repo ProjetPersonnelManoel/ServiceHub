@@ -4,6 +4,8 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["tests/**/*.test.ts"],
+    // Notifications simulées en mémoire pour tous les fichiers de test
+    setupFiles: ["tests/setup.ts"],
     // Variables lues à l'import des modules (jwt.ts) : définies avant le .env
     env: {
       NODE_ENV: "test",

@@ -132,6 +132,35 @@ export interface Inbox {
   unreadTotal: number;
 }
 
+// ----- Notifications -----
+
+export type NotificationType =
+  | "PROPOSAL_RECEIVED"
+  | "PROPOSAL_ACCEPTED"
+  | "PROPOSAL_REJECTED"
+  | "BOOKING_STARTED"
+  | "BOOKING_COMPLETED"
+  | "BOOKING_CANCELLED"
+  | "REVIEW_RECEIVED"
+  | "REQUEST_CANCELLED"
+  | "NEW_MESSAGE";
+
+export interface AppNotification {
+  id: number;
+  type: NotificationType;
+  title: string;
+  content: string | null;
+  // Page à ouvrir au clic
+  link: string | null;
+  isRead: boolean;
+  createdAt: string;
+}
+
+export interface NotificationList {
+  notifications: AppNotification[];
+  unreadCount: number;
+}
+
 // ----- Réservations -----
 export type BookingStatus = "CONFIRMEE" | "EN_COURS" | "TERMINEE" | "ANNULEE";
 

@@ -2,6 +2,7 @@ import { MessageRepository } from "../repositories/messages.repositories";
 import { ProposalRepository } from "../repositories/proposals.repositories";
 import { RequestRepository } from "../repositories/requests.repositories";
 import { AppError } from "../utils/AppError";
+import { NotificationService, excerpt, links, shortName } from "./notifications.services";
 import type { JwtPayload } from "../types/auth.types";
 import type { Proposal } from "../types/proposals.types";
 import type { ServiceRequest } from "../types/requests.types";
@@ -15,6 +16,7 @@ import type {
 const repo = new MessageRepository();
 const proposalRepo = new ProposalRepository();
 const requestRepo = new RequestRepository();
+const notifications = new NotificationService();
 
 const NOT_FOUND_MESSAGE = "Conversation introuvable";
 
@@ -37,8 +39,10 @@ export class MessageService {
     const conversation = await repo.findConversation(request.id, proposal.providerId);
     if (!conversation) return { messages: [], canWrite };
 
-    // Ouvrir le fil = lire les messages reçus. On marque AVANT de lire pour renvoyer l'état à jour
+    // Ouvrir le fil = lire les messages reçus (et la notification qui les annonçait).
+    // On marque AVANT de lire pour renvoyer l'état à jour
     await repo.markRead(conversation.id, user.id);
+    await notifications.markReadByLink(user.id, links.discussion(request.id, proposal.id));
     return { messages: await repo.findMessages(conversation.id), canWrite };
   }
 
@@ -49,7 +53,18 @@ export class MessageService {
     }
 
     const conversation = await repo.findOrCreateConversation(request.id, request.clientId, proposal.providerId);
-    return repo.createMessage(conversation.id, user.id, data.content);
+    const message = await repo.createMessage(conversation.id, user.id, data.content);
+
+    // Une seule notification non lue par conversation : mise à jour à chaque nouveau message
+    const recipient = user.id === request.clientId ? proposal.providerId : request.clientId;
+    await notifications.notifyMessage({
+      userId: recipient,
+      type: "NEW_MESSAGE",
+      title: `Message de ${await shortName(user.id).catch(() => "l'autre participant")}`,
+      content: `« ${request.title} » : ${excerpt(data.content)}`,
+      link: links.discussion(request.id, proposal.id),
+    });
+    return message;
   }
 
   // Boîte de réception + total des non lus (badge du menu)
