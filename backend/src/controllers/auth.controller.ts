@@ -25,6 +25,12 @@ export class AuthController {
     res.json({ user });
   };
 
+  // Application mobile : même vérification que login, mais le jeton est renvoyé dans la réponse
+  // (pas de cookie). L'app le garde dans un stockage sécurisé et l'envoie en "Authorization: Bearer"
+  token = async (req: Request, res: Response) => {
+    res.json(await service.login(req.body));
+  };
+
   me = async (req: Request, res: Response) => {
     const user = await repo.findUserById(req.user!.id);
     if (!user) throw new AppError(404, "Utilisateur introuvable");

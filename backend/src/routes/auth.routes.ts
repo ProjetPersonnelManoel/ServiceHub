@@ -33,6 +33,13 @@ export const authRouter = (): Router => {
     validate(loginSchema),
     authController.login,
   );
+  // Application mobile : renvoie { token, user } au lieu de poser un cookie (même limite que /login)
+  router.post(
+    "/token",
+    loginLimiter,
+    validate(loginSchema),
+    authController.token,
+  );
   router.post("/logout", authController.logout);
   router.get("/me", authenticate, authController.me);
   router.patch("/me", authenticate, validate(updateMeSchema), authController.updateMe);
