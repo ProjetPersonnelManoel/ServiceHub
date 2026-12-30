@@ -16,13 +16,23 @@ declare global {
 
 const repo = new AuthRepository();
 
-// Lit le JWT dans le cookie httpOnly, puis vérifie que le compte existe toujours et est actif
+// Le jeton vient du cookie httpOnly (site web) ou de l'en-tête "Authorization: Bearer <jeton>"
+// (application mobile, qui n'a pas de cookies)
+function readToken(req: Request): string | undefined {
+  const fromCookie: string | undefined = req.cookies?.[AUTH_COOKIE];
+  if (fromCookie) return fromCookie;
+  const header = req.headers.authorization;
+  if (header?.startsWith("Bearer ")) return header.slice("Bearer ".length).trim() || undefined;
+  return undefined;
+}
+
+// Lit le JWT, puis vérifie que le compte existe toujours et est actif
 export async function authenticate(
   req: Request,
   res: Response,
   next: NextFunction,
 ) {
-  const token: string | undefined = req.cookies?.[AUTH_COOKIE];
+  const token = readToken(req);
   if (!token) throw new AppError(401, "Non authentifié");
 
   let payload: JwtPayload;

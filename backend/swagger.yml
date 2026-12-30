@@ -212,6 +212,45 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthorized"
 
+  /auth/token:
+    post:
+      tags: [Auth]
+      summary: Connexion pour l'application mobile (jeton dans la réponse)
+      operationId: loginForToken
+      description: |
+        Mêmes vérifications que /auth/login, mais aucun cookie : le JWT est renvoyé dans la réponse.
+        L'app l'envoie ensuite dans l'en-tête `Authorization: Bearer <jeton>` (voir bearerAuth).
+        Partage la limite de /auth/login (5 échecs par 15 minutes).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          description: Connecté
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token: { type: string, example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9... }
+                  user:
+                    $ref: "#/components/schemas/User"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          description: Email ou mot de passe incorrect
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                message: Identifiants invalides
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+
   /auth/forgot-password:
     post:
       tags: [Auth]
@@ -1500,6 +1539,13 @@ components:
       in: cookie
       name: token
       description: JWT posé par /auth/login ou /auth/register (httpOnly)
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        Application mobile : jeton obtenu avec POST /auth/token, envoyé dans
+        l'en-tête "Authorization: Bearer <jeton>". Accepté par toutes les routes protégées.
 
   headers:
     AuthCookie:
